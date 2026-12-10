@@ -261,7 +261,7 @@ class HeadlessIntegrationContract(unittest.TestCase):
             "WEBKIT_EXEC_PATH=",
             "WPENetworkProcess",
             'test "$mime_type" = "text/html"',
-            "2.54.2",
+            "2.54.*",
             "WPE_PLATFORM=headless",
             "--verify-offline",
             "--verify-home",
