@@ -220,9 +220,17 @@ jobs:
           grep -q 'WPE_library=missing' "$t/diagnostic.txt"
           grep -q 'WPEPlatform_preflight_exit=127' "$t/diagnostic.txt"
           mkdir -p "$t/roms/tools/Fire4Nix/runtime/lib" "$t/roms/tools/Fire4Nix/runtime/libexec/wpe-webkit-2.0"
-          printf 'dummy-webkit-library' > "$t/roms/tools/Fire4Nix/runtime/lib/libWPEWebKit-2.0.so.1"
+          # The installer now rejects non-ELF placeholders. Use a real ARM64
+          # GObject/WPEPlatform mock and ELF subprocess fixtures for this migration test.
+          g++ -std=c++17 -Os -fPIC -shared -Wall -Wextra -Werror \\
+            $(pkg-config --cflags glib-2.0 gobject-2.0) \\
+            native/tests/mock_wpewebkit.cpp \\
+            $(pkg-config --libs glib-2.0 gobject-2.0) \\
+            -Wl,-soname,libWPEWebKit-2.0.so.1 \\
+            -o "$t/roms/tools/Fire4Nix/runtime/lib/libWPEWebKit-2.0.so.1"
           for bin in WPEWebProcess WPENetworkProcess WPEGPUProcess; do
-            printf 'dummy' > "$t/roms/tools/Fire4Nix/runtime/libexec/wpe-webkit-2.0/$bin"
+            cp out/Fire4Nix/bin/fire4nix-native-aarch64 \\
+              "$t/roms/tools/Fire4Nix/runtime/libexec/wpe-webkit-2.0/$bin"
           done
           # Mock only in test stage: production artifact retains the real ARM64 ELF.
           printf '#!/bin/sh\nif [ "$1" = --check-platform ]; then exit 0; fi\nexit 127\n' > "$t/pkg/Fire4Nix/bin/fire4nix-native-aarch64"
