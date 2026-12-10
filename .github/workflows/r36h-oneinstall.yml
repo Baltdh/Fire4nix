@@ -332,8 +332,13 @@ jobs:
             exit 1
           fi
           test -z "$(find "$t/roms/ports" -maxdepth 1 -name '.fire4nix-staging-*' -print -quit)"
-          FIRE4NIX_DIAGNOSTIC_OUT="$t/installed-report.txt" sh "$t/roms/ports/fire4nix-completo/Diagnosticar-Fire4Nix.sh"
-          grep -q 'WPEPlatform_preflight_exit=0' "$t/installed-report.txt"
+          FIRE4NIX_DIAGNOSTIC_RUNTIME="$t/roms/ports/fire4nix-completo/runtime" \\
+            FIRE4NIX_DIAGNOSTIC_OUT="$t/installed-report.txt" \\
+            sh "$t/roms/ports/fire4nix-completo/Diagnosticar-Fire4Nix.sh"
+          grep -q 'WPEPlatform_preflight_exit=0' "$t/installed-report.txt" || {
+            cat "$t/installed-report.txt"
+            exit 1
+          }
           echo 'PASS: safe migration, homepage-only update, ext4 hardlinks, FAT/exFAT fallback, rollback, early logs and diagnostics'
       - name: Validate WebKit WPEPlatform API vs legacy-only WPE
         shell: bash
