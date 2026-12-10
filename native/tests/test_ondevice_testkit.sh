@@ -33,14 +33,14 @@ FIRE4NIX_ROMS="$T/roms" FIRE4NIX_TEST_REPORT_DIR="$T/reports" \
 visual_missing=$?
 set -e
 test "$visual_missing" -eq 127
-grep -q 'visual_test=SKIPPED_NO_INSTALLED_RUNTIME' "$T/reports/Fire4Nix-Ultimo-Teste.txt"
+grep -q 'visual_test=SKIPPED_NO_VALID_WPE_RUNTIME' "$T/reports/Fire4Nix-Ultimo-Teste.txt"
 set +e
 FIRE4NIX_ROMS="$T/roms" FIRE4NIX_TEST_REPORT_DIR="$T/reports" \
   sh "$T/roms/ports/Fire4Nix-Tela-101.sh" > "$T/live-missing.log"
 live_missing=$?
 set -e
 test "$live_missing" -eq 127
-grep -q 'visual_test=SKIPPED_NO_INSTALLED_RUNTIME' "$T/reports/Fire4Nix-Ultimo-Teste.txt"
+grep -q 'visual_test=SKIPPED_NO_VALID_WPE_RUNTIME' "$T/reports/Fire4Nix-Ultimo-Teste.txt"
 
 # Simulated *installed* launcher: the test suite must record its actual exit.
 mkdir -p "$T/roms/ports/fire4nix-completo/bin" \
@@ -69,7 +69,8 @@ WPE_INSTALLED_ASSETS_PROFILE=strict
 WPE_INSTALLED_ASSETS_STATUS=verified
 GPU_PROCESS_PROFILE=disabled_verified_wayland
 ENABLE_BUBBLEWRAP_SANDBOX=OFF
-REPORTprintf html > "$T/roms/ports/fire4nix-completo/www/inicio.html"
+REPORT
+printf html > "$T/roms/ports/fire4nix-completo/www/inicio.html"
 cat > "$T/roms/ports/fire4nix-completo/Fire4Nix-Iniciar.sh" <<'BROWSER'
 #!/bin/sh
 printf 'TEST_MODE=%s\nTEST_OFFLINE_PAGE=%s\n' "$1" "$2"
