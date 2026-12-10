@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Debian ARM64 WPE 2.54.2 and build tools
+      - name: Install Debian ARM64 WPE 2.54.x and build tools
         shell: bash
         run: |
           set -euo pipefail
@@ -44,8 +44,8 @@ jobs:
           version="$(dpkg-query -W -f='${Version}' libwpewebkit-2.0-1)"
           echo "WPE_PACKAGE_VERSION=$version"
           case "$version" in
-            2.54.2*) ;;
-            *) echo "Expected Debian WPE 2.54.2, got $version" >&2; exit 20 ;;
+            2.54.*) ;;
+            *) echo "Expected Debian WPE 2.54.x, got $version" >&2; exit 20 ;;
           esac
           pkg-config --modversion wpe-webkit-2.0
           pkg-config --exists wpe-platform-2.0
@@ -58,7 +58,7 @@ jobs:
           test -s /usr/lib/aarch64-linux-gnu/gio/modules/libgiognutls.so
           echo 'WPE_HEADLESS_TLS_BACKEND=GLIB_NETWORKING_INSTALLED'
           echo 'WPE_HEADLESS_MIME_DATABASE=SHARED_MIME_INFO_PRESENT'
-          echo 'WPE_HEADLESS_TEST_ENGINE=REAL_DEBIAN_ARM64_PACKAGE_2.54.2'
+          echo 'WPE_HEADLESS_TEST_ENGINE=REAL_DEBIAN_ARM64_PACKAGE_2.54_X'
 
       - name: Run host-side contract tests
         shell: bash
@@ -81,7 +81,7 @@ jobs:
           readelf -h build/headless/fire4nix-native-headless | grep -q AArch64
           build/headless/fire4nix-native-headless --selftest
 
-      - name: Run real WPE 2.54.2 against local file and data-URI fixtures
+      - name: Run real WPE 2.54.x against local file and data-URI fixtures
         shell: bash
         run: |
           set -euo pipefail
