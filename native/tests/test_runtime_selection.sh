@@ -8,7 +8,7 @@ make_arm64_elf() {
   python3 - "$1" "${2:-fixture}" <<'PY'
 import struct
 import sys
-ident = b"\\x7fELF\\x02\\x01\\x01" + b"\\x00" * 9
+ident = bytes([0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01, 0x01] + [0] * 9)
 header = struct.pack("<HHI", 3, 183, 1)  # ET_DYN, EM_AARCH64, ELF version 1
 with open(sys.argv[1], "wb") as stream:
     stream.write(ident + header + sys.argv[2].encode("ascii"))
