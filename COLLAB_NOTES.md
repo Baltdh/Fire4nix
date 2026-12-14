@@ -53,6 +53,8 @@ A própria PR #191 documenta corretamente a redução de isolamento. Esse runtim
 
 A configuração upstream WPE em Linux define Bubblewrap como ON por padrão. Para produzir um runtime seguro, será necessário resolver e validar as dependências/paths de build e runtime de `bwrap`, `xdg-dbus-proxy` e `libseccomp`, habilitar o sandbox e auditar os caminhos absolutos gravados nos executáveis. Não basta trocar OFF por ON sem satisfazer os checks do CMake e sem empacotar/prover os helpers necessários.
 
+Verificação adicional da receita ROCKNIX fixada em `3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb`: existe `packages/security/libseccomp/package.mk` (libseccomp 2.6.0, `PKG_DEPENDS_TARGET="toolchain"`), mas a árvore não contém receitas de `bubblewrap` nem `xdg-dbus-proxy`. O CMake do WebKit em cross-compilation exige explicitamente `BWRAP_EXECUTABLE` e `DBUS_PROXY_EXECUTABLE` como caminhos absolutos de runtime; também exige `Libseccomp`. Portanto, o próximo trabalho de código deve incluir receitas/compilação e staging dos dois helpers ARM64, além de libseccomp no SDK/closure, e só então reconfigurar o WPE com sandbox ON. Não apontar para `/usr/bin` do host: esses caminhos são compilados no WPE e precisam existir no console.
+
 ### 3. Limites dos testes aprovados
 
 O CI headless ARM64 usa Debian e Weston virtual. Ele não prova:
