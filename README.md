@@ -1,5 +1,7 @@
 # Fire4Nix — navegador para R36H (ROCKNIX)
 
+> **Continuidade do desenvolvimento:** consulte [`COLLAB_NOTES.md`](COLLAB_NOTES.md) para o estado verificado em 14/12/2026, bloqueios de CI/runtime e sequência de trabalho. O teste físico no R36H está deliberadamente adiado até o aparelho estar disponível.
+
 [Auditoria dos fontes — 23/10/2026](docs/SOURCE_AUDIT_2026-10-23.md): inventário, falhas reproduzidas, correções e limites dos testes.
 
 ## Estado atual e critérios para terminar (22/10/2026)
