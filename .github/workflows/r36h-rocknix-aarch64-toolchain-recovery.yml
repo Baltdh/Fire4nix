@@ -45,6 +45,11 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Install archive tooling
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends zstd
+
       - name: Verify source and available disk
         shell: bash
         run: |
