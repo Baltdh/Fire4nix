@@ -19,6 +19,8 @@ jobs:
       PROJECT: ROCKNIX
       DEVICE: RK3326
       ARCH: aarch64
+      AUTOREMOVE: yes
+      AUTOREMOVE_BLOCK: gcc glibc libtool flex
       DISABLE_COLORS: yes
       CCACHE_COMPILERCHECK: content
       CCACHE_COMPRESS: 1
