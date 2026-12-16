@@ -373,3 +373,12 @@ Foi criada uma branch limpa a partir de main: `codex/fire4nix-toolchain-dispatch
 A PR #193 está aberta, draft, mergeable=true na última consulta; 3 commits/3 arquivos, 333 adições, 0 remoções. A auditoria foi disparada nos commits da nova branch e estava em andamento; run `49734541470` já havia passado setup, instalação de dependências e verificação de sintaxe/integridade, enquanto regressões host ainda executavam. Run mais recente `49734570944` estava iniciando checkout.
 
 A integração não dispara build de toolchain por push: ambos os novos workflows usam somente `workflow_dispatch`. Após aprovação/merge da PR #193 na main, o workflow de recuperação estará habilitado no Actions. A PR #192 permanece separada, aberta e draft, para a cadeia maior do runtime.
+
+
+### Resultado da auditoria da PR mínima #193 — 16/12/2026
+
+A auditoria herdada da main falhou na etapa `Run all host Python and compiled tab/build regressions`, não em sintaxe dos três arquivos adicionados. Logs dos runs `49734541470` e `49734549705` mostram duas falhas em `native/tests/test_isolated_egl_package.py`:
+1. `test_runner_and_probe_are_both_required_and_packaged_at_root`: espera `Executar-Teste-Isolado.sh` no destino do empacotador, mas o `source_files()` atual não o inclui.
+2. `test_missing_probe_blocks_package`: o fixture omite `Habilitar-Teste-Ports.sh`, então a função levanta `MISSING_TESTKIT_INSTALLER:Habilitar-Teste-Ports.sh` antes da exceção esperada para `Fire4Nix-EGL-R36H.py`.
+
+Verificado na própria main: o teste já existe e `installer/Executar-Teste-Isolado.sh` não existe. A PR #193 compara somente três arquivos novos (os dois workflows `workflow_dispatch` e o script Bubblewrap); portanto, essas falhas são inconsistência preexistente da base e estão fora do escopo desta integração. Não alterar silenciosamente o empacotador/testes nesta PR de CI; registrar como trabalho separado para corrigir baseline. A PR #193 permanece draft, aberta e mergeable=true, mas não deve ser promovida a ready/merged com o check vermelho sem decisão explícita sobre essa falha preexistente.
