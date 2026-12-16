@@ -295,3 +295,21 @@ A inspeção da árvore ROCKNIX no mesmo commit fixado pelo Fire4Nix (3b9cb1f6bf
 - O guia geral ROCKNIX estima cerca de 10 horas e 200 GB livres para um primeiro build de dispositivo completo. Isso reforça que o alvo correto é o workflow restrito de toolchain, não um make RK3326 integral. A estimativa geral não deve ser aplicada como duração exata do alvo restrito.
 
 **Próxima implementação recomendada:** criar um workflow Fire4Nix de recuperação apenas do toolchain, copiando o contrato upstream e fixando o mesmo SHA ROCKNIX; publicar o artefato com nome, digest, manifesto e retenção suficiente. Em seguida, recuperar os 15 estágios de dependências por suas receitas/commits fixados e consolidá-los com o assembler já existente. Só após validar ambos os insumos executar o probe Bubblewrap. Esta retomada ainda não disparou nenhum build pesado.
+
+### Workflow de recuperação do toolchain RK3326 — implementação (16/12/2026)
+
+Foi criado `.github/workflows/r36h-rocknix-aarch64-toolchain-recovery.yml` para recuperar apenas o toolchain host AArch64, sob `workflow_dispatch` (não dispara build pesado automaticamente em push).
+
+Contrato implementado:
+- Checkout Fire4Nix e ROCKNIX em commits separados; ROCKNIX fixado em `3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb`.
+- Ambiente `PROJECT=ROCKNIX`, `DEVICE=RK3326`, `ARCH=aarch64`.
+- Usa a imagem oficial `ghcr.io/rocknix/rocknix-build:latest` e o comando upstream `./scripts/build_mt toolchain alsa-lib llvm:host`.
+- Exige o cross-compiler `aarch64-rocknix-linux-gnu-gcc` e confirma o triple antes de empacotar.
+- Empacota `toolchain`, diretório de build, stamps e diretórios `install_*` disponíveis em `.tar.zst`; produz `PROVENANCE.txt` e `SHA256SUMS.txt` e publica artifact por 30 dias.
+- Timeout de 240 minutos, concorrência serializada e logs preservados no artifact.
+
+Foi ajustado `.github/workflows/r36h-bubblewrap-rocknix-aarch64.yml`: agora é somente manual e recebe os run IDs do toolchain recém-gerado e do SDK stage1 regenerado; verifica o SHA-256 e o commit de origem do toolchain antes de extrair. O download não aponta mais para os run IDs expirados.
+
+**Limites ainda existentes:** o workflow de recuperação foi criado, mas ainda não foi executado. Portanto não existe toolchain novo validado. Os 15 artefatos stage1 antigos também expiraram e precisam ser reconstruídos antes do probe Bubblewrap. Nenhum ELF Bubblewrap foi produzido; WPE sandbox continua OFF. Não iniciar integração ou alterar essa configuração com base apenas na criação dos workflows.
+
+**Execução manual:** abrir Actions → `Fire4Nix ROCKNIX RK3326 AArch64 host toolchain recovery` → Run workflow. Após sucesso, anotar o run ID e o artifact `Fire4Nix-ROCKNIX-RK3326-AARCH64-TOOLCHAIN`. Não iniciar o workflow Bubblewrap até que o novo stage1 esteja disponível.
