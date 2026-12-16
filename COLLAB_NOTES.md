@@ -116,3 +116,60 @@ Antes de escrever as receitas ou disparar build completo:
 5. Manter o pacote beta antigo classificado como sandbox desabilitado e diagnóstico restrito. Não publicá-lo como navegador seguro.
 
 **Estado em 16/12/2026:** auditoria documental avançou; implementação do sandbox ainda não começou. A etapa seguinte é a auditoria de compatibilidade kernel/user namespaces e do contrato de caminhos, antes de qualquer build caro.
+
+
+### Atualização da auditoria de compatibilidade ROCKNIX — 16/12/2026 (segunda passada)
+
+A árvore ROCKNIX foi inspecionada recursivamente, evitando a suposição anterior de que as receitas de sandbox não existiam.
+
+#### Resultado positivo: configuração de kernel RK3326
+
+No commit ROCKNIX fixado pelo script WPE do Fire4Nix (`3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb`), o arquivo `projects/ROCKNIX/devices/RK3326/linux/linux.aarch64.conf` contém:
+
+```
+CONFIG_NAMESPACES=y
+CONFIG_UTS_NS=y
+CONFIG_IPC_NS=y
+CONFIG_USER_NS=y
+CONFIG_PID_NS=y
+CONFIG_NET_NS=y
+CONFIG_SECCOMP=y
+CONFIG_SECCOMP_FILTER=y
+```
+
+A mesma configuração foi confirmada no HEAD ROCKNIX consultado em 16/12 (`0ecdf311d929cd4ec16941c97835e1a8ecf38583`). A árvore identifica o dispositivo R36S como `rk3326-gameconsole-r36s.dts`, derivado do grupo RK3326. Isso é evidência de suporte no config compilado; **não** prova que o kernel em execução no R36H habilita user namespaces para processos não privilegiados, nem que o sysctl/LSM/política de segurança permite usá-los.
+
+#### Correção importante: receitas ROCKNIX existem no HEAD, mas não na revisão usada pelo build atual
+
+No HEAD `next` ROCKNIX em `0ecdf311d929cd4ec16941c97835e1a8ecf38583`, as receitas estão nestes caminhos (não nos diretórios `packages/security/bubblewrap` ou `packages/network/xdg-dbus-proxy` pesquisados inicialmente):
+
+- `packages/addons/addon-depends/flatpak-depends/bubblewrap/package.mk`
+  - Bubblewrap 0.11.2
+  - SHA-256 `3fc7b94dd133539365dc573fe79d207802ce433e6e34b791a8b1080b17803a28`
+  - dependências target: `toolchain libcap Python3`
+- `packages/addons/addon-depends/flatpak-depends/xdg-dbus-proxy/package.mk`
+  - xdg-dbus-proxy 0.1.7
+  - SHA-256 `232d2eb9b456fa1e307322da1bfeb4849eb410750a2a16a5de51ed2c2eb919e6`
+  - dependência target: `toolchain glib`
+- `packages/security/libseccomp/package.mk`
+  - libseccomp 2.6.1
+  - SHA-256 `501f66c667225d53791b97e1d7cf85ab764c297d04881f60f38f451c4b0ee1be`
+
+Na revisão ROCKNIX efetivamente fixada pelo script Fire4Nix (`3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb`), as receitas Bubblewrap e xdg-dbus-proxy nesses caminhos não foram encontradas; libseccomp é 2.6.0, SHA-256 `83b6085232d1588c379dc9b9cae47bb37407cf262e6e74993c61ba72d2a784dc`. Portanto, não copiar receitas do HEAD para um build baseado no SHA antigo sem uma decisão explícita de atualizar e fixar toda a árvore ROCKNIX.
+
+#### Consequência para o desenho do build
+
+- O kernel config não é o bloqueio primário: USER_NS, SECCOMP e SECCOMP_FILTER estão habilitados no arquivo RK3326 consultado.
+- Ainda faltam a prova de política/runtime (sysctl e teste de user namespace no kernel real), a seleção de versões de Bubblewrap/proxy compatíveis com a árvore ROCKNIX fixada e a instalação dos helpers no rootfs final.
+- A receita atual ROCKNIX 0.11.2 não satisfaz automaticamente a recomendação de segurança 0.12.0 discutida acima. Não promover 0.11.2 a perfil de navegação segura sem avaliação de CVEs/versão e sem confirmar a compatibilidade do kernel/runtime.
+- A árvore atual oferece um ponto de partida de receita, mas a árvore antiga fixada pelo Fire4Nix não. A próxima mudança de código deve primeiro escolher entre (a) atualizar e congelar o source ROCKNIX para um commit com as receitas, ou (b) adicionar receitas equivalentes ao overlay Fire4Nix. Não manter uma mistura implícita de commits.
+- A CMake cross-build do WPE ainda exige os caminhos absolutos de runtime para `bwrap` e `xdg-dbus-proxy`; o caminho final deve ser deliberado, instalado e verificado no pacote, não inferido do diretório do SDK.
+
+Referências Git imutáveis:
+- ROCKNIX HEAD: https://github.com/ROCKNIX/distribution/tree/0ecdf311d929cd4ec16941c97835e1a8ecf38583
+- Kernel config RK3326 no HEAD: https://github.com/ROCKNIX/distribution/blob/0ecdf311d929cd4ec16941c97835e1a8ecf38583/projects/ROCKNIX/devices/RK3326/linux/linux.aarch64.conf
+- Receita Bubblewrap: https://github.com/ROCKNIX/distribution/blob/0ecdf311d929cd4ec16941c97835e1a8ecf38583/packages/addons/addon-depends/flatpak-depends/bubblewrap/package.mk
+- Receita xdg-dbus-proxy: https://github.com/ROCKNIX/distribution/blob/0ecdf311d929cd4ec16941c97835e1a8ecf38583/packages/addons/addon-depends/flatpak-depends/xdg-dbus-proxy/package.mk
+- Receita libseccomp: https://github.com/ROCKNIX/distribution/blob/0ecdf311d929cd4ec16941c97835e1a8ecf38583/packages/security/libseccomp/package.mk
+
+**Estado após esta passada:** kernel config RK3326 tem os recursos fundamentais compilados; a incerteza restante é política/runtime e alinhamento de versões/receitas. Nenhum build completo foi disparado e nenhum código de runtime foi alterado.
