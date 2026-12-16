@@ -7,10 +7,6 @@ on:
         description: "Successful run ID of r36h-rocknix-aarch64-toolchain-recovery"
         required: true
         type: string
-      stage1_run_id:
-        description: "Successful run ID of the regenerated 15-stage SDK workflow"
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -18,7 +14,7 @@ permissions:
 
 jobs:
   build-bubblewrap:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -45,15 +41,7 @@ jobs:
           github-token: ${{ github.token }}
           name: Fire4Nix-ROCKNIX-RK3326-AARCH64-TOOLCHAIN
           path: ${{ runner.temp }}/sdk-download
-      - name: Restore pinned ROCKNIX target sysroot and metadata
-        uses: actions/download-artifact@v4
-        with:
-          repository: ${{ github.repository }}
-          run-id: ${{ inputs.stage1_run_id }}
-          github-token: ${{ github.token }}
-          name: Fire4Nix-STEP1-Unified-RK3326-AARCH64-SDK-NOT-INSTALLABLE
-          path: stage1-artifact
-      - name: Validate and unpack immutable toolchain
+      - name: Validate toolchain and prepare minimal target stage
         shell: bash
         run: |
           set -euo pipefail
@@ -74,8 +62,9 @@ jobs:
           sdk="$GITHUB_WORKSPACE/rocknix-source/build.ROCKNIX-RK3326.aarch64/toolchain"
           test "$("$sdk/bin/aarch64-rocknix-linux-gnu-gcc" -dumpmachine)" = aarch64-rocknix-linux-gnu
           readelf -h "$sdk/aarch64-rocknix-linux-gnu/sysroot/usr/lib/libc.so.6" | grep -Eq 'Machine:.*AArch64'
-          grep -Fxq 'TARGET_PC_MISSING_COUNT=0' stage1-artifact/stage1-reports/pkgconfig-readiness.txt
-          grep -Fxq 'STAGE1_ROCKNIX_COMBINED=PASS_REAL_ELF64_AARCH64_COLLISION_SAFE' stage1-artifact/stage1-reports/merge.txt
+          # The probe builds its only extra target dependency (static libcap) itself.
+          # It needs a valid stage root, not the unrelated 15-artifact WPE SDK closure.
+          mkdir -p "$GITHUB_WORKSPACE/bubblewrap-minimal-stage/usr"
       - name: Cross-build pinned Bubblewrap and libcap
         shell: bash
         run: |
@@ -83,7 +72,7 @@ jobs:
           sdk="$GITHUB_WORKSPACE/rocknix-source/build.ROCKNIX-RK3326.aarch64/toolchain"
           bash fire4nix/scripts/build-bubblewrap-rocknix-aarch64.sh \
             --sdk-root "$sdk" \
-            --stage "$GITHUB_WORKSPACE/stage1-artifact/stage1-combined" \
+            --stage "$GITHUB_WORKSPACE/bubblewrap-minimal-stage" \
             --output "$GITHUB_WORKSPACE/bubblewrap-rocknix-build"
       - name: Preserve ARM64 helper and provenance
         uses: actions/upload-artifact@v4
