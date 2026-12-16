@@ -35,7 +35,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            curl xz-utils make meson ninja-build pkg-config python3 \
+            curl xz-utils zstd make meson ninja-build pkg-config python3 \
             file binutils ca-certificates
       - name: Restore pinned ROCKNIX AArch64 host toolchain
         uses: actions/download-artifact@v4
