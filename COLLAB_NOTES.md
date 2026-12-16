@@ -228,3 +228,35 @@ Referências:
 - GHSA-pxhw-h44j-8pfx: https://github.com/containers/bubblewrap/security/advisories/GHSA-pxhw-h44j-8pfx
 
 **Estado após esta passada:** versão da receita de kernel fixada identificada como 6.12.79; Bubblewrap 0.13.1 é o candidato de segurança, não ainda um runtime validado. Nenhuma build completa foi iniciada, nenhum artefato foi publicado e nenhum teste no R36H foi presumido.
+
+
+### Implementação inicial do probe Bubblewrap AArch64 — 16/12/2026
+
+#### Correção da consulta upstream
+- O `NEWS.md` upstream já contém um cabeçalho `bubblewrap 0.13.2`, mas o campo de release está literalmente `Released: ...`; não há data, notas nem hash de tarball publicados nessa entrada. O histórico de Releases e o índice de pacotes consultados continuam identificando **v0.13.1 (2026-10-14)** como a versão efetivamente publicada. Portanto, 0.13.2 não foi selecionada nem considerada release confirmada.
+- Bubblewrap 0.13.1 permanece fixado pelo tarball SHA-256 `0e85c8702248b8dd64144f594147553650cdd0e4c951690345faace79c217c4d`.
+- Correção de dependências: a receita Meson upstream de Bubblewrap requer **libcap**; SELinux é opcional. libseccomp é opcional para testes, não uma dependência obrigatória do executável Bubblewrap. xdg-dbus-proxy é um helper independente e não deve ser descrito como dependência direta de Bubblewrap.
+
+#### Arquivos criados na branch de continuidade
+- `scripts/build-bubblewrap-rocknix-aarch64.sh`: probe de cross-build com o toolchain ROCKNIX fixado; baixa libcap 2.76 e Bubblewrap 0.13.1 com SHA-256 fixos; compila libcap estático; configura Meson para AArch64; desabilita SELinux, testes e setuid; fixa `assume_kernel=6.12.79`; exige headers que exponham `__NR_openat2` e `__NR_mount_setattr`; valida ELF AArch64, ausência de RPATH/RUNPATH e ausência de setuid; grava proveniência e checksums.
+- `.github/workflows/r36h-bubblewrap-rocknix-aarch64.yml`: workflow limitado a esse probe, restaurando os artefatos de toolchain e stage-1 já fixados, sem compilar WPE novamente e sem tocar no firmware.
+
+#### Limites deliberados do probe
+- O script altera apenas o diretório stage recebido e o diretório de saída do job. Não instala nada em `/usr` do runner nem no dispositivo.
+- O artefato, se o workflow passar, será apenas um binário AArch64 estático/ELF-validado e relatório de build. Não comprova criação de user namespaces sem privilégio, política de kernel em runtime, montagem real, funcionamento no R36H ou integração WPE.
+- `ENABLE_BUBBLEWRAP_SANDBOX=OFF` permanece inalterado no build WPE existente. Não ativar sandbox no WPE antes de validar o helper, o rootfs e o comando efetivo que o WPE executa.
+- O workflow foi criado e o primeiro run foi iniciado automaticamente pelo push. A conclusão e a disponibilidade dos artefatos de toolchain precisam ser verificadas no run; não registrar PASS antes de seu término.
+
+#### Próximos gates
+1. Confirmar conclusão do workflow `Fire4Nix ROCKNIX AArch64 Bubblewrap build probe` e corrigir falhas reais do cross-build, se houver.
+2. Testar a execução de bwrap num ambiente ROCKNIX equivalente com user namespaces não privilegiados; a compilação por si só não é esse teste.
+3. Definir o perfil de sandbox WPE e decidir separadamente se xdg-dbus-proxy é necessário ao modelo de D-Bus usado pelo launcher.
+4. Só então integrar o binário ao runtime e alterar a opção CMake, preservando o gate que bloqueia pacotes com sandbox OFF.
+
+Referências upstream:
+- Release Bubblewrap 0.13.1 e hash: https://github.com/containers/bubblewrap/releases/tag/v0.13.1
+- NEWS upstream (0.13.2 ainda sem data de release): https://github.com/containers/bubblewrap/blob/main/NEWS.md
+- Meson build e dependências 0.13.1: https://github.com/containers/bubblewrap/blob/v0.13.1/meson.build
+- libcap 2.76 na árvore ROCKNIX fixada: https://github.com/ROCKNIX/distribution/blob/3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb/packages/devel/libcap/package.mk
+
+**Estado após esta passada:** probe de compilação criado e submetido à CI; build ainda em andamento no momento do registro. Nenhum binário foi declarado pronto, nenhuma integração WPE foi ativada e nenhum teste físico foi alegado.
