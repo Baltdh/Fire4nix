@@ -354,3 +354,8 @@ Também alinhei o ambiente do workflow de recuperação com o workflow oficial R
 **Estado da execução:** na consulta ao GitHub em 16/12/2026, não havia nenhum run `workflow_dispatch` do Fire4Nix. Portanto, a recuperação do toolchain ainda não começou e não há artefato de toolchain validado. O próximo gate é executar manualmente o workflow de recuperação; depois, usar somente seu run ID no probe Bubblewrap.
 
 **Limite mantido:** o resultado do probe será apenas um ELF AArch64 isolado com checks de build/proveniência. Não prova user namespaces em runtime, integração WPE, nem funcionamento físico no R36H. `ENABLE_BUBBLEWRAP_SANDBOX` permanece OFF até a integração completa e os gates correspondentes.
+
+
+### Nota operacional sobre workflow_dispatch — 16/12/2026
+
+A branch padrão do repositório é main. Os dois workflows de recuperação/probe existem atualmente apenas na branch codex/fire4nix-continuation-20261214. A documentação oficial GitHub Actions confirma que workflow_dispatch só recebe eventos quando o arquivo está presente na branch padrão. Assim, **não orientar o usuário a clicar em Run workflow ainda**: primeiro os arquivos precisam ser integrados a main (ou disponibilizados ali por uma PR aprovada). Depois disso, a execução pode selecionar a branch de continuidade como ref. Essa condição explica por que não há runs de dispatch e evita instruções de execução que não funcionariam.
