@@ -46,7 +46,10 @@ class IsolatedEGLPackageTests(unittest.TestCase):
                 "Executar-Teste-Isolado.sh",
             ):
                 (installer / name).write_text("fixture\n")
-            with self.assertRaisesRegex(ValueError, "MISSING_ISOLATED_TEST_COMPONENT:Fire4Nix-EGL-R36H.py"):
+            with self.assertRaisesRegex(
+                ValueError,
+                "MISSING_ISOLATED_TEST_COMPONENT:Fire4Nix-EGL-R36H.py",
+            ):
                 packager.source_files(installer)
 
 
