@@ -93,7 +93,7 @@ Esta seção registra verificações feitas na retomada de 16/12. Ela complement
 
 ### Confirmações novas no repositório
 
-- PR #192 continua aberta em draft, com base `codex/r36h-runtime-loader-provenance-20261031`, head `codex/fire4nix-continuation-20261214`, commit `3e8456648f03f7bce644ba737fd61ca2e3bdbdda`; não foi mesclada.
+- PR #192 continua aberta em draft, com base `codex/r36h-runtime-loader-provenance-20261031`, head `codex/fire4nix-continuation-20261214`, head atual `d2c8f6be23b5b27228c3e52c6db57cc6f029f522`; comparação Git informa 4 commits à frente e 0 atrás da base. Não foi mesclada.
 - O workflow `.github/workflows/r36h-first-physical-test-package.yml` ainda contém o download direto do run antigo `40033262653` e do artefato `Fire4Nix-R36H-Mali-EGL-Experimental`. O workflow precisa ser substituído por uma cadeia de artefatos vinculada à execução/commit atual do build WPE, não por outro ID fixo.
 - O script `scripts/prepare-unified-rocknix-wpe2541.sh` ainda define `-DENABLE_BUBBLEWRAP_SANDBOX=OFF`. Nenhuma alteração de código foi feita nesta retomada.
 - A receita atual consultada no branch `next` de `ROCKNIX/distribution` declara libseccomp **2.6.1**, SHA-256 `501f66c667225d53791b97e1d7cf85ab764c297d04881f60f38f451c4b0ee1be`, dependência target `toolchain`. Isso difere da receita 2.6.0 na revisão ROCKNIX fixada usada na auditoria anterior; não misturar receitas de branches diferentes sem atualizar e fixar o commit do source tree.
