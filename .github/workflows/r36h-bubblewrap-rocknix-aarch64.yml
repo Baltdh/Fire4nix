@@ -1,13 +1,16 @@
 name: Fire4Nix ROCKNIX AArch64 Bubblewrap build probe
 
 on:
-  push:
-    branches:
-      - codex/fire4nix-continuation-20261214
-    paths:
-      - 'scripts/build-bubblewrap-rocknix-aarch64.sh'
-      - '.github/workflows/r36h-bubblewrap-rocknix-aarch64.yml'
   workflow_dispatch:
+    inputs:
+      toolchain_run_id:
+        description: "Successful run ID of r36h-rocknix-aarch64-toolchain-recovery"
+        required: true
+        type: string
+      stage1_run_id:
+        description: "Successful run ID of the regenerated 15-stage SDK workflow"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -38,15 +41,15 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           repository: \${{ github.repository }}
-          run-id: 39525819979
+          run-id: ${{ inputs.toolchain_run_id }}
           github-token: \${{ github.token }}
-          name: ROCKNIX-RK3326-toolchain-HOST-ONLY
+          name: Fire4Nix-ROCKNIX-RK3326-AARCH64-TOOLCHAIN
           path: \${{ runner.temp }}/sdk-download
       - name: Restore pinned ROCKNIX target sysroot and metadata
         uses: actions/download-artifact@v4
         with:
           repository: \${{ github.repository }}
-          run-id: 39712898635
+          run-id: ${{ inputs.stage1_run_id }}
           github-token: \${{ github.token }}
           name: Fire4Nix-STEP1-Unified-RK3326-AARCH64-SDK-NOT-INSTALLABLE
           path: stage1-artifact
@@ -55,17 +58,17 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C rocknix-source rev-parse HEAD)" = 3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb
-          archive="$RUNNER_TEMP/sdk-download/rocknix-toolchain-host-only.tar.xz"
+          archive="$RUNNER_TEMP/sdk-download/rocknix-rk3326-aarch64-toolchain.tar.zst"
           test -s "$archive"
           members="$RUNNER_TEMP/toolchain-members.txt"
-          tar -tJf "$archive" > "$members"
+          tar --zstd -tf "$archive" > "$members"
           if grep -E '(^/|(^|/)\.\.(/|$))' "$members"; then
             echo 'UNSAFE_TOOLCHAIN_ARCHIVE_MEMBER' >&2
             exit 4
           fi
           mkdir -p rocknix-source/build.ROCKNIX-RK3326.aarch64
-          tar --no-same-owner --no-same-permissions -xJf "$archive" \
-            -C rocknix-source/build.ROCKNIX-RK3326.aarch64
+          tar --no-same-owner --no-same-permissions --zstd -xf "$archive" \
+            -C "$GITHUB_WORKSPACE"
           sdk="$GITHUB_WORKSPACE/rocknix-source/build.ROCKNIX-RK3326.aarch64/toolchain"
           test "$("$sdk/bin/aarch64-rocknix-linux-gnu-gcc" -dumpmachine)" = aarch64-rocknix-linux-gnu
           readelf -h "$sdk/aarch64-rocknix-linux-gnu/sysroot/usr/lib/libc.so.6" | grep -Eq 'Machine:.*AArch64'
