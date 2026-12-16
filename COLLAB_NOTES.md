@@ -462,3 +462,34 @@ Verificação pós-merge:
 - Link direto para abrir a tela de execução manual: https://github.com/Baltdh/Fire4nix/actions/workflows/r36h-rocknix-aarch64-toolchain-recovery.yml
 
 Próximo gate: iniciar o workflow de recuperação do toolchain na main; aguardar até success; validar artifact, manifesto SHA-256 e proveniência. Só então iniciar o workflow Bubblewrap informando o run ID do toolchain. Não iniciar Stage 1, não ativar `ENABLE_BUBBLEWRAP_SANDBOX` e não declarar funcionamento em hardware sem os respectivos testes.
+
+## Atualização de continuidade — 16/12/2026 após integração da PR #193
+
+### Integração na branch padrão
+- PR #193 foi integrada por squash.
+- Commit de integração: `f0e3406b1573f62b7378db8da69d9dc1d7a65e70`.
+- `main` foi consultada diretamente e aponta para esse commit.
+- O workflow `.github/workflows/r36h-rocknix-aarch64-toolchain-recovery.yml` está ativo na branch padrão (workflow ID `456134563`).
+- O workflow Bubblewrap também está presente em `main` e exige o input `toolchain_run_id`.
+
+### Estado pós-merge verificado
+- Os workflows acionados pelo push do merge em `main` concluíram com sucesso: auditoria ampla, guard ABI e workflow de candidato WPE/Ports. Isso representa CI de validação, não compilação do toolchain.
+- Consulta dos runs do workflow de recuperação não encontrou execução. Portanto, ainda não existe run ID de toolchain nem artifact `Fire4Nix-ROCKNIX-RK3326-AARCH64-TOOLCHAIN` gerado após a integração.
+- O script Bubblewrap foi revisado estaticamente. Ele valida o triple AArch64, fixa hashes de libcap 2.76 e Bubblewrap 0.13.1, exige os headers `openat2` e `mount_setattr`, e verifica ELF AArch64/little-endian, ausência de RPATH/RUNPATH e ausência de setuid. Ainda não foi executado contra um toolchain real.
+- O workflow de recuperação usa apenas `workflow_dispatch`, timeout de 240 minutos e checkout ROCKNIX imutável em `3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb`.
+- A integração não inicia build por push. A ferramenta GitHub disponível nesta sessão não expõe uma operação de dispatch de workflow; a execução precisa ser iniciada pelo botão **Run workflow** na página do workflow.
+- Link: https://github.com/Baltdh/Fire4nix/actions/workflows/r36h-rocknix-aarch64-toolchain-recovery.yml
+
+### PRs
+- PR #193: merged; não reabrir.
+- PR #192: permanece aberta e draft, base `codex/r36h-runtime-loader-provenance-20261031`, head `codex/fire4nix-continuation-20261214`, HEAD verificado `8dc94be94fc35e9f53a733ac19d355fb9343a54e`.
+- Não alterar a base da PR #192 para `main`: ela contém a cadeia longa de continuidade e não é equivalente à integração mínima da PR #193.
+
+### Próximos gates
+1. Disparar manualmente a recuperação do toolchain na branch padrão.
+2. Acompanhar o run até conclusão; não tratar timeout/execução parcial como sucesso.
+3. Validar artifact, manifesto SHA-256, proveniência ROCKNIX e executável `aarch64-rocknix-linux-gnu-gcc` com triple esperado.
+4. Só então disparar o workflow Bubblewrap com o run ID real do produtor.
+5. Validar artifact do probe e relatório ELF. Isso ainda não comprova user namespaces, execução de sandbox, integração WPE, EGL no dispositivo ou funcionamento no R36H físico.
+6. Manter `ENABLE_BUBBLEWRAP_SANDBOX` desativado até testes runtime específicos e aprovação de segurança.
+
