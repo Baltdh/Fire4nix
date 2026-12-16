@@ -428,3 +428,20 @@ No run `49736097499`, a resolução dinâmica selecionou corretamente o run prod
 O workflow `r36h-first-offline-ports-candidate.yml` também não incluía os caminhos do runner/probe/teste nos filtros `paths`; foram adicionados `installer/Executar-Teste-Isolado.sh`, `installer/Fire4Nix-EGL-R36H.py` e `native/tests/test_isolated_egl_package.py` em push e pull_request para que futuras alterações executem o gate correto.
 
 No HEAD `598a80d3cf62cd6a15e4f9e62591c9514a3d9013`, o job `packager-tests` passou em run `49736223730`; os testes FourCC/WebKit/process artifacts passaram em `49736223736`. Auditoria ampla `49736223748` e guard ABI `49736215495` estavam em andamento no momento da atualização. O ZIP candidato completo continua sem ser montado porque ainda falta runtime WPE real autenticado; não afirmar teste físico R36H nem funcionamento gráfico.
+
+
+### Auditoria final da PR mínima #193 após recuperação dos inputs — 16/12/2026
+
+HEAD atual: `598a80d3cf62cd6a15e4f9e62591c9514a3d9013`.
+
+Todos os gates de CI aplicáveis à branch da PR terminaram em **success**:
+- Auditoria geral da PR, incluindo sintaxe, regressões Python/compiladas, JavaScript offline e fixtures do launcher/diagnóstico: run `49736249353` = success.
+- Workflow do primeiro candidato Ports: run `49736249344` = success. `packager-tests` passou após baixar o artifact nativo válido, confirmar hash SHA-256 e arquitetura AArch64, e executar os testes do empacotador. O job `assemble-real-test-candidate` foi **skipped** por desenho: ainda não há run WPE real autenticado fornecido.
+- Auditoria FourCC/WebKit/process artifacts: run `49736249296` = success.
+- Guard ABI R36H ELF/GLIBC/GStreamer: run `49736215495` = success no commit `16f139d`, que contém o probe EGL recém-adicionado; o commit seguinte `598a80d` só ampliou filtros de paths do workflow consumidor.
+
+A resolução dinâmica do artifact nativo substituiu a referência expirada `39880058319`. A origem atual é o run `49734770255`; o download e o hash/ELF foram efetivamente verificados pelo workflow consumidor. O probe `installer/Fire4Nix-EGL-R36H.py` veio da branch de continuidade e foi incluído na PR; os filtros paths agora cobrem probe, runner e teste.
+
+Estado da PR #193 na última consulta: aberta, draft, base `main`, mergeable=true, HEAD `598a80d3cf62cd6a15e4f9e62591c9514a3d9013`, oito arquivos. Não foi marcada ready nem merged. Nenhum workflow manual de recuperação do toolchain foi disparado, pois os workflows `workflow_dispatch` só estarão disponíveis após a integração à branch padrão e não houve autorização para merge.
+
+**Próximo gate operacional após revisão/merge humano:** executar manualmente o workflow de recuperação do toolchain ROCKNIX RK3326 AArch64; verificar o artifact e sua proveniência/checksum; só então executar o probe Bubblewrap. O runtime WPE Stage 1 segue separado e ainda exige a cadeia de dependências identificada nas notas. Não habilitar sandbox nem afirmar funcionamento gráfico/hardware.
