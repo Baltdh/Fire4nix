@@ -1,0 +1,134 @@
+name: Fire4Nix ROCKNIX RK3326 AArch64 host toolchain recovery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fire4nix-rk3326-toolchain-recovery
+  cancel-in-progress: false
+
+jobs:
+  build-host-toolchain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      PROJECT: ROCKNIX
+      DEVICE: RK3326
+      ARCH: aarch64
+      AUTOREMOVE: yes
+      AUTOREMOVE_BLOCK: gcc glibc libtool flex
+      DISABLE_COLORS: yes
+      CCACHE_COMPILERCHECK: content
+      CCACHE_COMPRESS: 1
+      CCACHE_COMPRESSLEVEL: 6
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+    steps:
+      - name: Maximize build space
+        uses: justinthelaw/maximize-github-runner-space@v0.9.0
+        with:
+          skip-components: docker-engine
+
+      - name: Checkout Fire4Nix workflow source
+        uses: actions/checkout@v4
+        with:
+          path: fire4nix
+          persist-credentials: false
+
+      - name: Checkout immutable ROCKNIX source
+        uses: actions/checkout@v4
+        with:
+          repository: ROCKNIX/distribution
+          ref: 3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb
+          path: rocknix-source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install archive tooling
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends zstd
+
+      - name: Verify source and available disk
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C rocknix-source rev-parse HEAD)" = 3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb
+          echo "ROCKNIX_COMMIT=$(git -C rocknix-source rev-parse HEAD)" | tee source-provenance.txt
+          echo "DEVICE=$DEVICE ARCH=$ARCH PROJECT=$PROJECT"
+          df -h .
+          free -h
+          docker --version
+
+      - name: Prepare ROCKNIX container environment
+        working-directory: rocknix-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/get_env > .env
+          test -s .env
+          printf 'PROJECT=%s\nDEVICE=%s\nARCH=%s\n' "$PROJECT" "$DEVICE" "$ARCH" >> .env
+
+      - name: Build only the upstream AArch64 host toolchain closure
+        working-directory: rocknix-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull ghcr.io/rocknix/rocknix-build:latest
+          docker run --init --env-file .env --rm \
+            --user "$(id -u):$(id -g)" \
+            -v "$PWD:$PWD" -w "$PWD" \
+            ghcr.io/rocknix/rocknix-build:latest \
+            bash -c "./scripts/build_mt toolchain alsa-lib llvm:host" \
+            2>&1 | tee ../toolchain-build.log
+          test -x build.ROCKNIX-RK3326.aarch64/toolchain/bin/aarch64-rocknix-linux-gnu-gcc
+          test "$(build.ROCKNIX-RK3326.aarch64/toolchain/bin/aarch64-rocknix-linux-gnu-gcc -dumpmachine)" = aarch64-rocknix-linux-gnu
+
+      - name: Package toolchain with provenance and checksums
+        working-directory: rocknix-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="build.ROCKNIX-RK3326.aarch64"
+          test -d "$root/toolchain"
+          mkdir -p ../toolchain-artifact
+          {
+            echo "PROJECT=ROCKNIX"
+            echo "DEVICE=RK3326"
+            echo "ARCH=aarch64"
+            echo "ROCKNIX_COMMIT=3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb"
+            echo "BUILD_COMMAND=./scripts/build_mt toolchain alsa-lib llvm:host"
+            echo "TOOLCHAIN_TRIPLE=aarch64-rocknix-linux-gnu"
+            echo "CREATED_AT_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > ../toolchain-artifact/PROVENANCE.txt
+          paths=("$root/toolchain")
+          [[ ! -d "$root/build" ]] || paths+=("$root/build")
+          [[ ! -d "$root/.stamps" ]] || paths+=("$root/.stamps")
+          shopt -s nullglob
+          for item in "$root"/install_*; do
+            [[ -d "$item" ]] && paths+=("$item")
+          done
+          tar --zstd -cf ../toolchain-artifact/rocknix-rk3326-aarch64-toolchain.tar.zst "${paths[@]}"
+          (
+            cd ../toolchain-artifact
+            sha256sum rocknix-rk3326-aarch64-toolchain.tar.zst > SHA256SUMS.txt
+          )
+          du -h ../toolchain-artifact/*
+          tar --zstd -tf ../toolchain-artifact/rocknix-rk3326-aarch64-toolchain.tar.zst | head -40
+
+      - name: Upload immutable toolchain artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fire4Nix-ROCKNIX-RK3326-AARCH64-TOOLCHAIN
+          path: |
+            toolchain-artifact/rocknix-rk3326-aarch64-toolchain.tar.zst
+            toolchain-artifact/PROVENANCE.txt
+            toolchain-artifact/SHA256SUMS.txt
+            toolchain-build.log
+            source-provenance.txt
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error

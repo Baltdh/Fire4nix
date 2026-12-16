@@ -11,6 +11,9 @@ on:
       - 'installer/www/primeiro-teste.html'
       - 'installer/www/inicio.html'
       - 'installer/Fire4Nix-Teste.sh'
+      - 'installer/Executar-Teste-Isolado.sh'
+      - 'installer/Fire4Nix-EGL-R36H.py'
+      - 'native/tests/test_isolated_egl_package.py'
       - 'native/tests/test_first_r36h_offline_visual.py'
       - 'native/tests/test_first_r36h_offline_js.cjs'
       - 'scripts/resolve-wpe-runtime-download.py'
@@ -28,6 +31,9 @@ on:
       - 'installer/www/primeiro-teste.html'
       - 'installer/www/inicio.html'
       - 'installer/Fire4Nix-Teste.sh'
+      - 'installer/Executar-Teste-Isolado.sh'
+      - 'installer/Fire4Nix-EGL-R36H.py'
+      - 'native/tests/test_isolated_egl_package.py'
       - 'native/tests/test_first_r36h_offline_visual.py'
       - 'native/tests/test_first_r36h_offline_js.cjs'
       - 'scripts/resolve-wpe-runtime-download.py'
@@ -61,11 +67,41 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Resolve latest successful native ARM64 artifact
+        id: native-source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.eventName === 'pull_request'
+              ? context.payload.pull_request.head.ref
+              : context.ref.replace('refs/heads/', '')
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 385051060,
+              branch,
+              status: 'success',
+              per_page: 50
+            })
+            for (const run of data.workflow_runs) {
+              if (run.head_repository?.full_name !== context.repo.owner + '/' + context.repo.repo) continue
+              if (context.eventName === 'pull_request' &&
+                  !run.pull_requests?.some(p => p.number === context.payload.pull_request.number)) continue
+              const { data: artifacts } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner, repo: context.repo.repo, run_id: run.id
+              })
+              if (artifacts.artifacts.some(a => a.name === 'Fire4Nix-0.86-R36H-ARM64-Native-Test' && !a.expired)) {
+                core.setOutput('run_id', String(run.id))
+                core.notice('Using native ARM64 artifact from successful run ' + run.id)
+                return
+              }
+            }
+            throw new Error('No unexpired, successful native ARM64 artifact found for this branch/PR')
       - name: Download proven native ARM64 launcher only (not a WebKit motor)
         uses: actions/download-artifact@v4
         with:
           repository: ${{ github.repository }}
-          run-id: 39880058319
+          run-id: ${{ steps.native-source.outputs.run_id }}
           github-token: ${{ github.token }}
           name: Fire4Nix-0.86-R36H-ARM64-Native-Test
           path: ${{ runner.temp }}/native-download
@@ -156,11 +192,35 @@ jobs:
           github-token: ${{ github.token }}
           name: ${{ steps.authenticate-wpe.outputs.wpe_artifact_name }}
           path: ${{ runner.temp }}/wpe-download
+      - name: Resolve latest successful native ARM64 artifact
+        id: native-source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 385051060,
+              status: 'success',
+              per_page: 100
+            })
+            for (const run of data.workflow_runs) {
+              if (run.head_repository?.full_name !== context.repo.owner + '/' + context.repo.repo) continue
+              const { data: artifacts } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner, repo: context.repo.repo, run_id: run.id
+              })
+              if (artifacts.artifacts.some(a => a.name === 'Fire4Nix-0.86-R36H-ARM64-Native-Test' && !a.expired)) {
+                core.setOutput('run_id', String(run.id))
+                core.notice('Using native ARM64 artifact from successful run ' + run.id)
+                return
+              }
+            }
+            throw new Error('No unexpired, successful native ARM64 artifact found in this repository')
       - name: Download exact tested native ARM64 launcher
         uses: actions/download-artifact@v4
         with:
           repository: ${{ github.repository }}
-          run-id: 39880058319
+          run-id: ${{ steps.native-source.outputs.run_id }}
           github-token: ${{ github.token }}
           name: Fire4Nix-0.86-R36H-ARM64-Native-Test
           path: ${{ runner.temp }}/native-download
