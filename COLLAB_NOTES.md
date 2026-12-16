@@ -186,3 +186,45 @@ Há uma divergência que precisa ser resolvida antes de usar a configuração RK
 Assim, a configuração contendo `CONFIG_USER_NS=y` e `CONFIG_SECCOMP_FILTER=y` é evidência de que essas opções estão presentes no arquivo de configuração versionado, mas não prova que esse arquivo foi usado sem transformação para construir o kernel do source fixado nem que o R36H executa kernel 7.1.2. O pipeline de build pode aplicar `olddefconfig` e descartar símbolos incompatíveis com a versão real.
 
 **Gate obrigatório:** não declarar Bubblewrap 0.12.0 compatível com o dispositivo apenas com base no cabeçalho do arquivo de configuração. Antes, verificar a versão de kernel efetivamente empacotada pelo source SHA escolhido e a configuração final gerada em `.config` após `olddefconfig`. Preferir atualizar o Fire4Nix para um único commit ROCKNIX coerente que contenha (a) a receita RK3326/kernel alinhada, (b) as receitas Bubblewrap/proxy e libseccomp, e (c) a configuração kernel final. Se isso não for viável, manter o overlay com versões e patches explicitamente fixados, sem misturar artefatos de árvores distintas.
+
+
+### Auditoria complementar de kernel e versões do sandbox — 16/12/2026
+
+Esta passada resolve parte da divergência anterior usando o conteúdo exato de `projects/ROCKNIX/packages/linux/package.mk`, não apenas o cabeçalho do arquivo de configuração.
+
+#### Kernel efetivamente selecionado pela receita fixada
+
+- No source ROCKNIX fixado `3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb`, o `case` de `projects/ROCKNIX/packages/linux/package.mk` não possui seleção específica RK3326 e cai no padrão `PKG_VERSION=6.12.79`.
+- No HEAD ROCKNIX auditado `0ecdf311d929cd4ec16941c97835e1a8ecf38583`, há caso explícito `RK3326|SDM845` selecionando Linux 7.1.2.
+- Portanto, para a receita fixada, a versão declarada pela receita é **6.12.79**. O cabeçalho do config RK3326 nessa mesma revisão também declara 6.12.79. Isso remove a divergência textual anterior entre cabeçalho 7.1.2 e receita 6.12.79; ainda falta capturar o `.config` final do build após `olddefconfig` para comprovar as opções efetivamente aplicadas.
+- O config versionado contém `CONFIG_USER_NS=y`, `CONFIG_NAMESPACES=y`, `CONFIG_SECCOMP=y` e `CONFIG_SECCOMP_FILTER=y`. Isso continua sem provar que user namespaces não privilegiados são permitidos pela política do sistema em execução.
+
+#### Seleção segura do Bubblewrap
+
+- A receita do HEAD ROCKNIX auditado ainda usa Bubblewrap 0.11.2 (SHA-256 `3fc7b94dd133539365dc573fe79d207802ce433e6e34b791a8b1080b17803a28`). Não reutilizar essa versão como runtime seguro: upstream marca versões anteriores a 0.12.0 como afetadas por GHSA-pxhw-h44j-8pfx / CVE-2026-87766.
+- O release upstream verificável mais recente nesta auditoria é **0.13.1**, tarball SHA-256 `0e85c8702248b8dd64144f594147553650cdd0e4c951690345faace79c217c4d`. O release 0.12.0 corrigiu a falha de symlink via `openat2(RESOLVE_IN_ROOT)` e removeu suporte a binário setuid; 0.13.0 adicionou uso de `mount_setattr()` em kernels 5.12+ quando compilado com `assume_kernel` adequado; 0.13.1 inclui correção adicional de abertura de diretórios sem permissão de leitura.
+- Para o kernel declarado 6.12.79, o candidato coerente de build é Bubblewrap 0.13.1 com `assume_kernel=6.12.79`, desde que o build use headers Linux 6.12.79 correspondentes e o kernel final contenha os syscalls necessários. Não selecionar 0.13.2 sem release/tag, tarball e hash verificáveis.
+- O build precisa ser sem setuid e depender de user namespaces. A configuração `CONFIG_USER_NS=y` é necessária, mas o gate final também precisa testar a criação de user namespace por processo não privilegiado no rootfs/kernel alvo; esse teste físico permanece adiado.
+
+#### Receitas e alinhamento de dependências
+
+- No HEAD ROCKNIX `0ecdf311d929cd4ec16941c97835e1a8ecf38583`, as receitas localizadas são Bubblewrap 0.11.2 e xdg-dbus-proxy 0.1.7 (SHA-256 `232d2eb9b456fa1e307322da1bfeb4849eb410750a2a16a5de51ed2c2eb919e6`), além de libseccomp 2.6.1.
+- Na revisão fixada pelo Fire4Nix, libseccomp é 2.6.0 (SHA-256 `83b6085232d1588c379dc9b9cae47bb37407cf262e6e74993c61ba72d2a784dc`), e não foram encontradas receitas de Bubblewrap ou xdg-dbus-proxy nos caminhos usados pelo HEAD.
+- Não misturar o kernel 6.12.79 da revisão fixada com receitas/SDK do HEAD sem atualizar o SHA de toda a árvore. A implementação mais controlável é adicionar receitas equivalentes ao overlay Fire4Nix, fixando versões, hashes e dependências target/host explicitamente, ou então atualizar toda a árvore ROCKNIX como uma única decisão rastreável.
+
+#### Próximo gate antes de editar o pipeline de WPE
+
+1. Obter a versão e o hash exatos dos headers usados na compilação do kernel 6.12.79 e do WPE; confirmar no log/cache do build que o `.config` final mantém USER_NS, namespaces e seccomp.
+2. Criar um teste de build/CI para Bubblewrap 0.13.1 sem setuid, com `assume_kernel=6.12.79`, usando headers correspondentes; validar ELF AArch64, dependências e chamadas `openat2`/`mount_setattr`.
+3. Fixar xdg-dbus-proxy e libseccomp da mesma origem/SDK ROCKNIX, sem bibliotecas do host. A receita ROCKNIX 0.1.7 é um ponto de partida, não prova de runtime integrado.
+4. Definir um caminho absoluto e estável para `bwrap` e `xdg-dbus-proxy` no pacote Fire4Nix. O caminho compilado no WPE deve existir na instalação real; não apontar para o host ou para o caminho temporário do SDK.
+5. Só depois alterar o script WPE para sandbox ON e criar gate que recuse publicação se o CMakeCache indicar OFF, se os helpers não forem AArch64, ou se hashes/proveniência estiverem ausentes.
+
+Referências:
+- ROCKNIX kernel package na revisão fixada: https://github.com/ROCKNIX/distribution/blob/3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb/projects/ROCKNIX/packages/linux/package.mk
+- ROCKNIX kernel package no HEAD auditado: https://github.com/ROCKNIX/distribution/blob/0ecdf311d929cd4ec16941c97835e1a8ecf38583/projects/ROCKNIX/packages/linux/package.mk
+- Bubblewrap releases: https://github.com/containers/bubblewrap/releases
+- Bubblewrap NEWS: https://github.com/containers/bubblewrap/blob/main/NEWS.md
+- GHSA-pxhw-h44j-8pfx: https://github.com/containers/bubblewrap/security/advisories/GHSA-pxhw-h44j-8pfx
+
+**Estado após esta passada:** versão da receita de kernel fixada identificada como 6.12.79; Bubblewrap 0.13.1 é o candidato de segurança, não ainda um runtime validado. Nenhuma build completa foi iniciada, nenhum artefato foi publicado e nenhum teste no R36H foi presumido.
