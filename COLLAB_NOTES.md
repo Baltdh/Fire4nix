@@ -86,3 +86,33 @@ Somente quando o responsável estiver novamente com o R36H:
 - guardar relatório, versão, SHA-256 e commit exato do pacote testado.
 
 **Estado geral em 14/12/2026:** há progresso real em CI ARM64/headless e no launcher, mas ainda não há artefato ROCKNIX atual comprovadamente empacotável com sandbox habilitado nem validação física. O teste no R36H permanece deliberadamente para o final.
+
+## Atualização da auditoria — 16/12/2026
+
+Esta seção registra verificações feitas na retomada de 16/12. Ela complementa o estado de 14/12 sem reclassificar resultados anteriores.
+
+### Confirmações novas no repositório
+
+- PR #192 continua aberta em draft, com base `codex/r36h-runtime-loader-provenance-20261031`, head `codex/fire4nix-continuation-20261214`, commit `3e8456648f03f7bce644ba737fd61ca2e3bdbdda`; não foi mesclada.
+- O workflow `.github/workflows/r36h-first-physical-test-package.yml` ainda contém o download direto do run antigo `40033262653` e do artefato `Fire4Nix-R36H-Mali-EGL-Experimental`. O workflow precisa ser substituído por uma cadeia de artefatos vinculada à execução/commit atual do build WPE, não por outro ID fixo.
+- O script `scripts/prepare-unified-rocknix-wpe2541.sh` ainda define `-DENABLE_BUBBLEWRAP_SANDBOX=OFF`. Nenhuma alteração de código foi feita nesta retomada.
+- A receita atual consultada no branch `next` de `ROCKNIX/distribution` declara libseccomp **2.6.1**, SHA-256 `501f66c667225d53791b97e1d7cf85ab764c297d04881f60f38f451c4b0ee1be`, dependência target `toolchain`. Isso difere da receita 2.6.0 na revisão ROCKNIX fixada usada na auditoria anterior; não misturar receitas de branches diferentes sem atualizar e fixar o commit do source tree.
+- Os caminhos `packages/security/bubblewrap/package.mk`, `packages/network/xdg-dbus-proxy/package.mk` e `packages/security/xdg-dbus-proxy/package.mk` não foram encontrados no branch `next` do ROCKNIX durante esta consulta. A ausência de receita ainda precisa ser tratada no overlay/receitas do projeto, com revisão da convenção de dependências ROCKNIX.
+
+### Requisito de segurança que muda a escolha da versão
+
+- O upstream WebKit habilita Bubblewrap por padrão em Linux e, em cross-compilation, exige que `BWRAP_EXECUTABLE` e `DBUS_PROXY_EXECUTABLE` sejam caminhos absolutos de runtime; não se deve deixar CMake detectar executáveis do host. Referência: https://github.com/WebKit/WebKit/blob/main/Source/cmake/OptionsWPE.cmake e https://chromium.googlesource.com/external/github.com/WebKit/webkit/+/82220a2f11379d6f8a9b39ffecf311a9472721f2/Source/cmake/BubblewrapSandboxChecks.cmake
+- A atualização Buildroot para Bubblewrap 0.12.0 corrige CVE-2026-87766, que afetava versões anteriores, remove suporte ao modo setuid e passa a exigir user namespaces. Também recomenda habilitar `CONFIG_USER_NS` no kernel. Não fixar versão antiga por conveniência; antes de selecionar 0.12.0, verificar a configuração e a versão efetiva do kernel ROCKNIX alvo. Referência: https://lists.busybox.net/pipermail/buildroot/2026-September/809772.html
+- O Buildroot registra `xdg-dbus-proxy` como dependência runtime do sandbox; a receita 2026.11 usa versão 0.1.9 e GLib. Referência: https://fossies.org/diffs/buildroot/2026.08.2_vs_2026.11/package/xdg-dbus-proxy/xdg-dbus-proxy.mk-diff.html
+
+### Próximo passo técnico obrigatório
+
+Antes de escrever as receitas ou disparar build completo:
+
+1. Fixar o commit exato da árvore ROCKNIX que será usada e auditar kernel config/header version, especialmente `CONFIG_USER_NS`, namespaces e seccomp; não presumir que o R36H suporta os requisitos de Bubblewrap 0.12.0.
+2. Comparar as receitas upstream ROCKNIX/Buildroot para Bubblewrap, xdg-dbus-proxy e libseccomp com as convenções reais do build system ROCKNIX; registrar URLs, versões, hashes e dependências target/host.
+3. Resolver o contrato de caminho absoluto dos helpers embutido pelo CMake. O caminho compilado precisa existir no runtime real do Fire4Nix; não pode apontar para o host nem pressupor um diretório variável do cartão. Se a instalação for relocável, será necessário um mecanismo explícito e testado de resolução no runtime, não apenas passar `$ORIGIN` ao CMake.
+4. Só então criar/alterar receitas e o pipeline ROCKNIX de build/staging. Gate de publicação deve exigir sandbox ON, helpers AArch64 presentes e verificáveis, libseccomp resolvida e proveniência/hash completos.
+5. Manter o pacote beta antigo classificado como sandbox desabilitado e diagnóstico restrito. Não publicá-lo como navegador seguro.
+
+**Estado em 16/12/2026:** auditoria documental avançou; implementação do sandbox ainda não começou. A etapa seguinte é a auditoria de compatibilidade kernel/user namespaces e do contrato de caminhos, antes de qualquer build caro.
