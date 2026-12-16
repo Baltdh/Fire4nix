@@ -60,6 +60,8 @@ jobs:
           test "$(git -C rocknix-source rev-parse HEAD)" = 3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb
           archive="$RUNNER_TEMP/sdk-download/rocknix-rk3326-aarch64-toolchain.tar.zst"
           test -s "$archive"
+          ( cd "$RUNNER_TEMP/sdk-download" && sha256sum -c SHA256SUMS.txt )
+          grep -Fxq 'ROCKNIX_COMMIT=3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb' "$RUNNER_TEMP/sdk-download/PROVENANCE.txt"
           members="$RUNNER_TEMP/toolchain-members.txt"
           tar --zstd -tf "$archive" > "$members"
           if grep -E '(^/|(^|/)\.\.(/|$))' "$members"; then
@@ -68,7 +70,7 @@ jobs:
           fi
           mkdir -p rocknix-source/build.ROCKNIX-RK3326.aarch64
           tar --no-same-owner --no-same-permissions --zstd -xf "$archive" \
-            -C "$GITHUB_WORKSPACE"
+            -C "$GITHUB_WORKSPACE/rocknix-source"
           sdk="$GITHUB_WORKSPACE/rocknix-source/build.ROCKNIX-RK3326.aarch64/toolchain"
           test "$("$sdk/bin/aarch64-rocknix-linux-gnu-gcc" -dumpmachine)" = aarch64-rocknix-linux-gnu
           readelf -h "$sdk/aarch64-rocknix-linux-gnu/sysroot/usr/lib/libc.so.6" | grep -Eq 'Machine:.*AArch64'
