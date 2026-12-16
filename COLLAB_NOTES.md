@@ -320,3 +320,14 @@ Foi ajustado `.github/workflows/r36h-bubblewrap-rocknix-aarch64.yml`: agora é s
 - O workflow Bubblewrap agora instala `zstd`, valida o SHA-256 e a proveniência e extrai o archive no diretório `rocknix-source`, preservando a árvore `build.ROCKNIX-RK3326.aarch64` esperada pelo script.
 - Uma execução da auditoria (run 49733704274) falhou antes dos testes porque o runner `ubuntu-latest` foi resolvido como Ubuntu 26.04 e o repositório Microsoft retornou HTTP 403 durante `apt-get update`. O runner da auditoria foi fixado em `ubuntu-24.04` para remover a dependência da imagem latest instável. Isso é uma falha de ambiente de CI, não regressão confirmada do código.
 - A recuperação do toolchain permanece exclusivamente manual. Não houve build pesado disparado nesta revisão.
+
+### Correção do mapa de dependências Stage 1 — pré-requisitos anteriores aos 15 grupos
+
+A auditoria recursiva do workflow histórico `r36h-rocknix-eight-deps-jpeg.yml` revelou que os 15 artifacts consolidados não representam a cadeia completa:
+
+- O grupo JPEG/eight (run `39683307528`) depende do estágio `SEVEN-REAL-DEPS` do run `39682062894`.
+- O estágio de sete dependências depende do `SIX-REAL-DEPS` do run `39679782372` e do GLib 2.85.1 do run `39680591647`.
+- O estágio de seis dependências depende ainda de LibPNG (`39677982091`), SQLite (`39539424500`), libtasn1 (`39538774186`), libffi (`39678224570`) e PCRE2 (`39679260246`), além do toolchain.
+- Os arquivos de workflow originais para vários desses estágios não existem na branch atual; foi possível recuperar seu conteúdo somente consultando os commits históricos associados aos runs.
+
+Assim, a reconstrução completa do Stage 1 exige recuperar também essa cadeia de pré-requisitos, não apenas repetir os 15 grupos finais. A contagem mínima confirmada neste mapa é 23 artifacts/etapas de dependência mais o toolchain, incluindo os estágios de integração. Não disparar os 15 grupos isoladamente: faltariam os inputs SIX/SEVEN e seus cinco componentes-base. O novo workflow de toolchain resolve somente o insumo do compilador; ainda não resolve os estágios target.
