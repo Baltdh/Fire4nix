@@ -173,3 +173,16 @@ Referências Git imutáveis:
 - Receita libseccomp: https://github.com/ROCKNIX/distribution/blob/0ecdf311d929cd4ec16941c97835e1a8ecf38583/packages/security/libseccomp/package.mk
 
 **Estado após esta passada:** kernel config RK3326 tem os recursos fundamentais compilados; a incerteza restante é política/runtime e alinhamento de versões/receitas. Nenhum build completo foi disparado e nenhum código de runtime foi alterado.
+
+
+#### Inconsistência detectada: versão declarada do kernel no source fixado
+
+Há uma divergência que precisa ser resolvida antes de usar a configuração RK3326 como prova da versão de kernel realmente construída:
+
+- No commit ROCKNIX fixado pelo script WPE (`3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb`), `projects/ROCKNIX/devices/RK3326/linux/linux.aarch64.conf` traz cabeçalho gerado `Linux/arm64 7.1.2 Kernel Configuration`.
+- No mesmo commit, `projects/ROCKNIX/packages/linux/package.mk` não tem um caso `RK3326`; o bloco `case` cai no padrão `PKG_VERSION=6.12.79`.
+- No HEAD ROCKNIX consultado em 16/12 (`0ecdf311d929cd4ec16941c97835e1a8ecf38583`), `projects/ROCKNIX/packages/linux/package.mk` já tem caso explícito `RK3326|SDM845` com `PKG_VERSION=7.1.2`.
+
+Assim, a configuração contendo `CONFIG_USER_NS=y` e `CONFIG_SECCOMP_FILTER=y` é evidência de que essas opções estão presentes no arquivo de configuração versionado, mas não prova que esse arquivo foi usado sem transformação para construir o kernel do source fixado nem que o R36H executa kernel 7.1.2. O pipeline de build pode aplicar `olddefconfig` e descartar símbolos incompatíveis com a versão real.
+
+**Gate obrigatório:** não declarar Bubblewrap 0.12.0 compatível com o dispositivo apenas com base no cabeçalho do arquivo de configuração. Antes, verificar a versão de kernel efetivamente empacotada pelo source SHA escolhido e a configuração final gerada em `.config` após `olddefconfig`. Preferir atualizar o Fire4Nix para um único commit ROCKNIX coerente que contenha (a) a receita RK3326/kernel alinhada, (b) as receitas Bubblewrap/proxy e libseccomp, e (c) a configuração kernel final. Se isso não for viável, manter o overlay com versões e patches explicitamente fixados, sem misturar artefatos de árvores distintas.
