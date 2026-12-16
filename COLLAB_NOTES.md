@@ -359,3 +359,17 @@ Também alinhei o ambiente do workflow de recuperação com o workflow oficial R
 ### Nota operacional sobre workflow_dispatch — 16/12/2026
 
 A branch padrão do repositório é main. Os dois workflows de recuperação/probe existem atualmente apenas na branch codex/fire4nix-continuation-20261214. A documentação oficial GitHub Actions confirma que workflow_dispatch só recebe eventos quando o arquivo está presente na branch padrão. Assim, **não orientar o usuário a clicar em Run workflow ainda**: primeiro os arquivos precisam ser integrados a main (ou disponibilizados ali por uma PR aprovada). Depois disso, a execução pode selecionar a branch de continuidade como ref. Essa condição explica por que não há runs de dispatch e evita instruções de execução que não funcionariam.
+
+
+### Integração mínima para habilitar workflow_dispatch na main — 16/12/2026
+
+A branch de continuidade está 259 commits à frente de main e contém uma cadeia ampla de alterações não relacionadas diretamente ao disparo dos workflows. Não retargetar o PR #192 para main nem integrar a cadeia inteira apenas para disponibilizar o workflow manual.
+
+Foi criada uma branch limpa a partir de main: `codex/fire4nix-toolchain-dispatch-main-20261216`, e aberta a PR draft #193: https://github.com/Baltdh/Fire4nix/pull/193. Ela contém exatamente três arquivos:
+- `.github/workflows/r36h-rocknix-aarch64-toolchain-recovery.yml`
+- `.github/workflows/r36h-bubblewrap-rocknix-aarch64.yml`
+- `scripts/build-bubblewrap-rocknix-aarch64.sh`
+
+A PR #193 está aberta, draft, mergeable=true na última consulta; 3 commits/3 arquivos, 333 adições, 0 remoções. A auditoria foi disparada nos commits da nova branch e estava em andamento; run `49734541470` já havia passado setup, instalação de dependências e verificação de sintaxe/integridade, enquanto regressões host ainda executavam. Run mais recente `49734570944` estava iniciando checkout.
+
+A integração não dispara build de toolchain por push: ambos os novos workflows usam somente `workflow_dispatch`. Após aprovação/merge da PR #193 na main, o workflow de recuperação estará habilitado no Actions. A PR #192 permanece separada, aberta e draft, para a cadeia maior do runtime.
