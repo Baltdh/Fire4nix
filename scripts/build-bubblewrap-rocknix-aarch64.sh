@@ -62,7 +62,7 @@ cat > "$cross" <<EOF
 c = '$cc'
 ar = '$ar'
 strip = '$strip'
-pkgconfig = '$(command -v pkg-config)'
+'pkg-config' = '$(command -v pkg-config)'
 [host_machine]
 system = 'linux'
 cpu_family = 'aarch64'
