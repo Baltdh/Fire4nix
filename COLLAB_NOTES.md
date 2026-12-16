@@ -401,3 +401,21 @@ O HEAD `e801fcadec87c7b1e9198aa5dff2cbb261d18b09` passou a auditoria ampla: run 
 Um workflow diferente, `r36h-first-offline-ports-candidate.yml`, falhou no run `49734780634` ao tentar baixar o artifact `Fire4Nix-0.86-R36H-ARM64-Native-Test` do run `39880058319`, que expirou. Falha ocorre na etapa de download; o job de montagem do ZIP foi skipped, sem executar testes de pacote. É dívida operacional do workflow consumidor/artifact histórico, não falha do build Bubblewrap nem da auditoria host. Regerar o artifact nativo é trabalho separado; não declarar o primeiro pacote R36H validado.
 
 Estado da PR #193: aberta, draft, mergeable=true; seis arquivos; auditoria principal verde. Ainda requer revisão humana antes de sair de draft/merge. Depois do merge, os workflows `workflow_dispatch` ficam disponíveis na main e a recuperação de toolchain pode ser iniciada manualmente. Até lá não existe toolchain nem ELF Bubblewrap novo.
+
+
+### Recuperação do artifact nativo e correção do workflow consumidor — 16/12/2026
+
+A falha do run `49734780634` foi rastreada até uma referência fixa ao run expirado `39880058319` no workflow `.github/workflows/r36h-first-offline-ports-candidate.yml`. A referência aparecia tanto no job de testes do empacotador quanto no job de montagem do ZIP real.
+
+O artifact não precisou ser reconstruído do zero: o workflow produtor `.github/workflows/fire4nix-native-086.yml` foi executado novamente no contexto da PR #193. Run `49734770255` concluiu **success** e publicou novamente `Fire4Nix-0.86-R36H-ARM64-Native-Test` (artifact ID `16970020389`, não expirado, criado em 16/12/2026). As sete etapas do job AArch64, incluindo compilação, selftest, lifecycle mock e empacotamento, passaram. O consumidor mantém a verificação SHA-256 esperada `4295f354873519802fc5817a1ee6d194489d1cc824fcd8e2cb65569d0fa0f1f4` e a validação ELF AArch64 antes dos testes.
+
+Correção aplicada na branch `codex/fire4nix-toolchain-dispatch-main-20261216`, PR #193:
+- remove os dois `run-id: 39880058319` fixos;
+- adiciona resolução dinâmica via GitHub API do último run bem-sucedido do workflow produtor (workflow ID `385051060`) que contenha o artifact nomeado e ainda não expirado;
+- no job pull_request, restringe a busca ao branch da PR e exige que o run esteja associado à mesma PR;
+- no job de montagem disparado por workflow_run/dispatch, busca um run bem-sucedido no mesmo repositório;
+- preserva a validação SHA-256 e ELF após o download, para não confiar apenas no nome do artifact.
+
+Commits desta correção: `92ff3eb3e61855b495da6ebaea1f789fa57fdcaf` e `b2c917cdb85a78ebb3febc29f617dcc2d8bbbf8f`. A atualização foi incluída na PR #193 como sétimo arquivo. A execução de validação do consumidor no HEAD `92ff3eb` iniciou no run `49736066139`; depois houve um ajuste pequeno no filtro de associação da PR para aceitar artifact produzido por commit anterior da mesma PR. A nova execução no HEAD `b2c917c` ainda precisa terminar. Não declarar a correção validada até confirmar o job `packager-tests` e a auditoria geral como success.
+
+O artifact nativo é um launcher/test harness, não o runtime WPE/WebKit e não prova funcionamento físico no R36H. O pacote completo continua não validado em hardware. A PR #193 permanece draft; não fazer merge sem autorização.
