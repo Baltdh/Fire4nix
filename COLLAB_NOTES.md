@@ -313,3 +313,10 @@ Foi ajustado `.github/workflows/r36h-bubblewrap-rocknix-aarch64.yml`: agora é s
 **Limites ainda existentes:** o workflow de recuperação foi criado, mas ainda não foi executado. Portanto não existe toolchain novo validado. Os 15 artefatos stage1 antigos também expiraram e precisam ser reconstruídos antes do probe Bubblewrap. Nenhum ELF Bubblewrap foi produzido; WPE sandbox continua OFF. Não iniciar integração ou alterar essa configuração com base apenas na criação dos workflows.
 
 **Execução manual:** abrir Actions → `Fire4Nix ROCKNIX RK3326 AArch64 host toolchain recovery` → Run workflow. Após sucesso, anotar o run ID e o artifact `Fire4Nix-ROCKNIX-RK3326-AARCH64-TOOLCHAIN`. Não iniciar o workflow Bubblewrap até que o novo stage1 esteja disponível.
+
+### Correções de CI durante revisão dos workflows (16/12/2026)
+
+- Revisão do workflow Bubblewrap encontrou expressões GitHub escapadas como `\\${{ ... }}` nos campos repository/token/path. Corrigidas para `${{ ... }}`; sem isso o download cross-run não receberia os valores resolvidos pelo Actions.
+- O workflow Bubblewrap agora instala `zstd`, valida o SHA-256 e a proveniência e extrai o archive no diretório `rocknix-source`, preservando a árvore `build.ROCKNIX-RK3326.aarch64` esperada pelo script.
+- Uma execução da auditoria (run 49733704274) falhou antes dos testes porque o runner `ubuntu-latest` foi resolvido como Ubuntu 26.04 e o repositório Microsoft retornou HTTP 403 durante `apt-get update`. O runner da auditoria foi fixado em `ubuntu-24.04` para remover a dependência da imagem latest instável. Isso é uma falha de ambiente de CI, não regressão confirmada do código.
+- A recuperação do toolchain permanece exclusivamente manual. Não houve build pesado disparado nesta revisão.
