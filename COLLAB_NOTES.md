@@ -445,3 +445,20 @@ A resolução dinâmica do artifact nativo substituiu a referência expirada `39
 Estado da PR #193 na última consulta: aberta, draft, base `main`, mergeable=true, HEAD `598a80d3cf62cd6a15e4f9e62591c9514a3d9013`, oito arquivos. Não foi marcada ready nem merged. Nenhum workflow manual de recuperação do toolchain foi disparado, pois os workflows `workflow_dispatch` só estarão disponíveis após a integração à branch padrão e não houve autorização para merge.
 
 **Próximo gate operacional após revisão/merge humano:** executar manualmente o workflow de recuperação do toolchain ROCKNIX RK3326 AArch64; verificar o artifact e sua proveniência/checksum; só então executar o probe Bubblewrap. O runtime WPE Stage 1 segue separado e ainda exige a cadeia de dependências identificada nas notas. Não habilitar sandbox nem afirmar funcionamento gráfico/hardware.
+
+### Integração dos workflows à main — 16/12/2026
+
+A autorização do mantenedor foi recebida e a PR mínima #193 foi marcada ready e integrada por squash:
+- PR: https://github.com/Baltdh/Fire4nix/pull/193
+- Merge commit: `f0e3406b1573f62b7378db8da69d9dc1d7a65e70`
+- `main` foi confirmado no mesmo SHA após o merge.
+- PR #193: closed/merged.
+- PR #192: permanece aberta, draft, base `codex/r36h-runtime-loader-provenance-20261031`; não foi alterada nem integrada.
+
+Verificação pós-merge:
+- Workflow `Fire4Nix ROCKNIX RK3326 AArch64 host toolchain recovery`: presente na main, estado GitHub Actions `active`, workflow ID `456134563`, trigger `workflow_dispatch`.
+- Workflow `Fire4Nix ROCKNIX AArch64 Bubblewrap build probe`: presente na main, estado `active`, workflow ID `456111977`, trigger `workflow_dispatch`.
+- Os workflows estão disponíveis para execução manual na branch padrão. O conector GitHub disponível nesta sessão permite leitura de workflows/runs e operações de PR, mas não expõe uma ação de dispatch; portanto nenhum run de recuperação foi iniciado por esta sessão.
+- Link direto para abrir a tela de execução manual: https://github.com/Baltdh/Fire4nix/actions/workflows/r36h-rocknix-aarch64-toolchain-recovery.yml
+
+Próximo gate: iniciar o workflow de recuperação do toolchain na main; aguardar até success; validar artifact, manifesto SHA-256 e proveniência. Só então iniciar o workflow Bubblewrap informando o run ID do toolchain. Não iniciar Stage 1, não ativar `ENABLE_BUBBLEWRAP_SANDBOX` e não declarar funcionamento em hardware sem os respectivos testes.
