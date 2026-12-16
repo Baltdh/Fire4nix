@@ -382,3 +382,13 @@ A auditoria herdada da main falhou na etapa `Run all host Python and compiled ta
 2. `test_missing_probe_blocks_package`: o fixture omite `Habilitar-Teste-Ports.sh`, então a função levanta `MISSING_TESTKIT_INSTALLER:Habilitar-Teste-Ports.sh` antes da exceção esperada para `Fire4Nix-EGL-R36H.py`.
 
 Verificado na própria main: o teste já existe e `installer/Executar-Teste-Isolado.sh` não existe. A PR #193 compara somente três arquivos novos (os dois workflows `workflow_dispatch` e o script Bubblewrap); portanto, essas falhas são inconsistência preexistente da base e estão fora do escopo desta integração. Não alterar silenciosamente o empacotador/testes nesta PR de CI; registrar como trabalho separado para corrigir baseline. A PR #193 permanece draft, aberta e mergeable=true, mas não deve ser promovida a ready/merged com o check vermelho sem decisão explícita sobre essa falha preexistente.
+
+
+### Atualização da PR mínima #193 após corrigir baseline — 16/12/2026
+
+A primeira rodada de auditoria da PR #193 confirmou duas falhas reais do baseline `main` no teste `test_isolated_egl_package.py`. Para não deixar o PR com check vermelho por regressão já codificada no teste, a branch limpa foi ampliada com a correção mínima extraída da branch de continuidade:
+- adiciona `installer/Executar-Teste-Isolado.sh` (runner com verificação de `PACOTE-SHA256SUMS.txt` antes de executar componentes nativos);
+- atualiza `scripts/package-first-r36h-ports-candidate.py` para incluir o runner e o probe EGL como par no ZIP;
+- atualiza `native/tests/test_isolated_egl_package.py` para fornecer o testkit installer no fixture válido e manter o caso de componente ausente testando a falha correta.
+
+A PR #193 agora tem seis arquivos, seis commits, e continua baseada em main, draft e mergeable=true. A segunda rodada de auditorias foi disparada nos commits `4fecf44`, `253a85a` e `e801fc`; no último monitoramento ainda estavam in_progress. Links: runs `49734764199`, `49734770362`, `49734780675` e `49734780634`. Não marcar ready nem integrar até confirmar a auditoria do HEAD `e801fcadec87c7b1e9198aa5dff2cbb261d18b09` como success.
