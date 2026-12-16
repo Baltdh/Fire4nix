@@ -392,3 +392,12 @@ A primeira rodada de auditoria da PR #193 confirmou duas falhas reais do baselin
 - atualiza `native/tests/test_isolated_egl_package.py` para fornecer o testkit installer no fixture válido e manter o caso de componente ausente testando a falha correta.
 
 A PR #193 agora tem seis arquivos, seis commits, e continua baseada em main, draft e mergeable=true. A segunda rodada de auditorias foi disparada nos commits `4fecf44`, `253a85a` e `e801fc`; no último monitoramento ainda estavam in_progress. Links: runs `49734764199`, `49734770362`, `49734780675` e `49734780634`. Não marcar ready nem integrar até confirmar a auditoria do HEAD `e801fcadec87c7b1e9198aa5dff2cbb261d18b09` como success.
+
+
+### Fechamento da rodada de auditoria da PR #193 — 16/12/2026
+
+O HEAD `e801fcadec87c7b1e9198aa5dff2cbb261d18b09` passou a auditoria ampla: run `49734780675` = success. O workflow FourCC/WebKit/process artifacts também passou: run `49734780482` = success.
+
+Um workflow diferente, `r36h-first-offline-ports-candidate.yml`, falhou no run `49734780634` ao tentar baixar o artifact `Fire4Nix-0.86-R36H-ARM64-Native-Test` do run `39880058319`, que expirou. Falha ocorre na etapa de download; o job de montagem do ZIP foi skipped, sem executar testes de pacote. É dívida operacional do workflow consumidor/artifact histórico, não falha do build Bubblewrap nem da auditoria host. Regerar o artifact nativo é trabalho separado; não declarar o primeiro pacote R36H validado.
+
+Estado da PR #193: aberta, draft, mergeable=true; seis arquivos; auditoria principal verde. Ainda requer revisão humana antes de sair de draft/merge. Depois do merge, os workflows `workflow_dispatch` ficam disponíveis na main e a recuperação de toolchain pode ser iniciada manualmente. Até lá não existe toolchain nem ELF Bubblewrap novo.
