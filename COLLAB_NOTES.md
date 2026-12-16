@@ -331,3 +331,26 @@ A auditoria recursiva do workflow histórico `r36h-rocknix-eight-deps-jpeg.yml` 
 - Os arquivos de workflow originais para vários desses estágios não existem na branch atual; foi possível recuperar seu conteúdo somente consultando os commits históricos associados aos runs.
 
 Assim, a reconstrução completa do Stage 1 exige recuperar também essa cadeia de pré-requisitos, não apenas repetir os 15 grupos finais. A contagem mínima confirmada neste mapa é 23 artifacts/etapas de dependência mais o toolchain, incluindo os estágios de integração. Não disparar os 15 grupos isoladamente: faltariam os inputs SIX/SEVEN e seus cinco componentes-base. O novo workflow de toolchain resolve somente o insumo do compilador; ainda não resolve os estágios target.
+
+### Correção de escopo do probe Bubblewrap — 16/12/2026
+
+A inspeção linha a linha de `scripts/build-bubblewrap-rocknix-aarch64.sh` mostrou que o probe independente do Bubblewrap **não consome o SDK Stage 1 completo**. O script exige apenas:
+
+- toolchain AArch64 e sysroot válido (headers e libc);
+- diretório de staging com `usr/`;
+- libcap 2.76 estática, que o próprio script compila e instala no staging antes de executar Meson/pkg-config.
+
+Não há leitura de `stage1-reports`, dos 15 grupos de pacotes, nem das saídas SIX/SEVEN/GLib no script. Esses artefatos continuam relevantes para reconstruir o runtime WPE completo, mas não são pré-requisito técnico para produzir e auditar o ELF isolado do Bubblewrap.
+
+**Mudança aplicada no workflow consumidor** `.github/workflows/r36h-bubblewrap-rocknix-aarch64.yml`:
+- removido o input `stage1_run_id` e o download do artefato Stage 1;
+- removidas as verificações de relatórios Stage 1 que não eram consumidos pelo script;
+- criado staging mínimo vazio; o próprio script gera e instala libcap nesse staging;
+- mantida a validação de SHA-256, proveniência, commit ROCKNIX, triple AArch64 e arquitetura ELF do sysroot;
+- agora o probe depende somente do run de recuperação do toolchain.
+
+Também alinhei o ambiente do workflow de recuperação com o workflow oficial ROCKNIX, adicionando `AUTOREMOVE=yes` e `AUTOREMOVE_BLOCK="gcc glibc libtool flex"`. A sequência `./scripts/build_mt toolchain alsa-lib llvm:host` foi conferida diretamente no workflow oficial `.github/workflows/build-aarch64-toolchain.yml` do ROCKNIX e no script `scripts/build_mt` do commit fixado.
+
+**Estado da execução:** na consulta ao GitHub em 16/12/2026, não havia nenhum run `workflow_dispatch` do Fire4Nix. Portanto, a recuperação do toolchain ainda não começou e não há artefato de toolchain validado. O próximo gate é executar manualmente o workflow de recuperação; depois, usar somente seu run ID no probe Bubblewrap.
+
+**Limite mantido:** o resultado do probe será apenas um ELF AArch64 isolado com checks de build/proveniência. Não prova user namespaces em runtime, integração WPE, nem funcionamento físico no R36H. `ENABLE_BUBBLEWRAP_SANDBOX` permanece OFF até a integração completa e os gates correspondentes.
