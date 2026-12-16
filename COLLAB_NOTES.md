@@ -419,3 +419,12 @@ Correção aplicada na branch `codex/fire4nix-toolchain-dispatch-main-20261216`,
 Commits desta correção: `92ff3eb3e61855b495da6ebaea1f789fa57fdcaf` e `b2c917cdb85a78ebb3febc29f617dcc2d8bbbf8f`. A atualização foi incluída na PR #193 como sétimo arquivo. A execução de validação do consumidor no HEAD `92ff3eb` iniciou no run `49736066139`; depois houve um ajuste pequeno no filtro de associação da PR para aceitar artifact produzido por commit anterior da mesma PR. A nova execução no HEAD `b2c917c` ainda precisa terminar. Não declarar a correção validada até confirmar o job `packager-tests` e a auditoria geral como success.
 
 O artifact nativo é um launcher/test harness, não o runtime WPE/WebKit e não prova funcionamento físico no R36H. O pacote completo continua não validado em hardware. A PR #193 permanece draft; não fazer merge sem autorização.
+
+
+### Fechamento do bloqueio do artifact e recuperação do probe EGL — 16/12/2026
+
+No run `49736097499`, a resolução dinâmica selecionou corretamente o run produtor `49734770255`, baixou o artifact, validou SHA-256 e arquitetura ELF. Os testes de empacotador seguintes falharam apenas porque o probe `installer/Fire4Nix-EGL-R36H.py` estava ausente da branch mínima (existe na branch de continuidade, não na main). O probe foi copiado byte a byte da branch `codex/fire4nix-continuation-20261214` para a branch da PR #193. Ele é um diagnóstico read-only de EGL/GLES, cria contexto/pbuffer offscreen e não modifica firmware/serviços; sucesso EGL não equivale a WPE desenhando numa surface Wayland.
+
+O workflow `r36h-first-offline-ports-candidate.yml` também não incluía os caminhos do runner/probe/teste nos filtros `paths`; foram adicionados `installer/Executar-Teste-Isolado.sh`, `installer/Fire4Nix-EGL-R36H.py` e `native/tests/test_isolated_egl_package.py` em push e pull_request para que futuras alterações executem o gate correto.
+
+No HEAD `598a80d3cf62cd6a15e4f9e62591c9514a3d9013`, o job `packager-tests` passou em run `49736223730`; os testes FourCC/WebKit/process artifacts passaram em `49736223736`. Auditoria ampla `49736223748` e guard ABI `49736215495` estavam em andamento no momento da atualização. O ZIP candidato completo continua sem ser montado porque ainda falta runtime WPE real autenticado; não afirmar teste físico R36H nem funcionamento gráfico.
