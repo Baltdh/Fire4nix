@@ -260,3 +260,14 @@ Referências upstream:
 - libcap 2.76 na árvore ROCKNIX fixada: https://github.com/ROCKNIX/distribution/blob/3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb/packages/devel/libcap/package.mk
 
 **Estado após esta passada:** probe de compilação criado e submetido à CI; build ainda em andamento no momento do registro. Nenhum binário foi declarado pronto, nenhuma integração WPE foi ativada e nenhum teste físico foi alegado.
+
+
+#### Resultado da primeira execução da CI do probe — 16/12/2026
+- Workflow run #1 `49732847343` e run #2 `49732933308` falharam antes de compilar Bubblewrap.
+- A falha ocorreu no passo **Restore pinned ROCKNIX AArch64 host toolchain** ao tentar recuperar o artefato `ROCKNIX-RK3326-toolchain-HOST-ONLY` do run `39525819979`. A API de artefatos confirma que esse run não possui mais artefatos disponíveis; o artefato está expirado/removido. O stage-1 `Fire4Nix-STEP1-Unified-RK3326-AARCH64-SDK-NOT-INSTALLABLE` do run `39712898635` também não tem mais artefatos disponíveis.
+- O log do Actions mostra `Unable to download artifact(s): Bad credentials`; a consulta da lista de artefatos dos dois runs retorna lista vazia. A falha é de insumo de CI ausente, não de compilação do código Bubblewrap.
+- A chave do binário pkg-config no cross-file Meson foi corrigida de `pkgconfig` para `pkg-config` no commit `ce6477e76e7d3d3773406d7a579c4ca6b05e22a3`. Essa correção ainda não foi exercitada porque o job não passou da restauração do toolchain.
+- Não repetir builds de Bubblewrap até regenerar ou fornecer artefatos válidos do toolchain e do stage-1. Não declarar o probe como aprovado.
+- O bootstrap que produziu o toolchain é o workflow histórico `.github/workflows/rocknix-rk3326-toolchain.yml` da branch `fix/rocknix-xmlstarlet-source-verified-20261020`; ele executa `scripts/build-rocknix-rk3326-toolchain.sh` e tem timeout de 180 min. Esse workflow e script não estão presentes na branch atual. Reexecutar o bootstrap exige restaurar essa cadeia de forma explícita; stage-1 ainda depende de 15 artefatos de dependências que também precisam ser regenerados, portanto não assumir que basta refazer somente o toolchain.
+
+**Estado CI atualizado:** instalação de ferramentas host passou; download do toolchain falhou por artefato indisponível; nenhuma compilação de libcap/Bubblewrap começou; nenhum artefato AArch64 foi gerado.
