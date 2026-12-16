@@ -80,8 +80,7 @@ jobs:
             for (const run of data.workflow_runs) {
               if (run.head_repository?.full_name !== context.repo.owner + '/' + context.repo.repo) continue
               if (context.eventName === 'pull_request' &&
-                  !run.pull_requests?.some(p => p.number === context.payload.pull_request.number &&
-                    p.head?.sha === context.payload.pull_request.head.sha)) continue
+                  !run.pull_requests?.some(p => p.number === context.payload.pull_request.number)) continue
               const { data: artifacts } = await github.rest.actions.listWorkflowRunArtifacts({
                 owner: context.repo.owner, repo: context.repo.repo, run_id: run.id
               })
