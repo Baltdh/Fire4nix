@@ -1,0 +1,86 @@
+name: Fire4Nix ROCKNIX AArch64 Bubblewrap build probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      toolchain_run_id:
+        description: "Successful run ID of r36h-rocknix-aarch64-toolchain-recovery"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-bubblewrap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fire4nix
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ROCKNIX/distribution
+          ref: 3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb
+          path: rocknix-source
+          persist-credentials: false
+      - name: Install host build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            curl xz-utils zstd make meson ninja-build pkg-config python3 \
+            file binutils ca-certificates
+      - name: Restore pinned ROCKNIX AArch64 host toolchain
+        uses: actions/download-artifact@v4
+        with:
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.toolchain_run_id }}
+          github-token: ${{ github.token }}
+          name: Fire4Nix-ROCKNIX-RK3326-AARCH64-TOOLCHAIN
+          path: ${{ runner.temp }}/sdk-download
+      - name: Validate toolchain and prepare minimal target stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C rocknix-source rev-parse HEAD)" = 3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb
+          archive="$RUNNER_TEMP/sdk-download/rocknix-rk3326-aarch64-toolchain.tar.zst"
+          test -s "$archive"
+          ( cd "$RUNNER_TEMP/sdk-download" && sha256sum -c SHA256SUMS.txt )
+          grep -Fxq 'ROCKNIX_COMMIT=3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb' "$RUNNER_TEMP/sdk-download/PROVENANCE.txt"
+          members="$RUNNER_TEMP/toolchain-members.txt"
+          tar --zstd -tf "$archive" > "$members"
+          if grep -E '(^/|(^|/)\.\.(/|$))' "$members"; then
+            echo 'UNSAFE_TOOLCHAIN_ARCHIVE_MEMBER' >&2
+            exit 4
+          fi
+          mkdir -p rocknix-source/build.ROCKNIX-RK3326.aarch64
+          tar --no-same-owner --no-same-permissions --zstd -xf "$archive" \
+            -C "$GITHUB_WORKSPACE/rocknix-source"
+          sdk="$GITHUB_WORKSPACE/rocknix-source/build.ROCKNIX-RK3326.aarch64/toolchain"
+          test "$("$sdk/bin/aarch64-rocknix-linux-gnu-gcc" -dumpmachine)" = aarch64-rocknix-linux-gnu
+          readelf -h "$sdk/aarch64-rocknix-linux-gnu/sysroot/usr/lib/libc.so.6" | grep -Eq 'Machine:.*AArch64'
+          # The probe builds its only extra target dependency (static libcap) itself.
+          # It needs a valid stage root, not the unrelated 15-artifact WPE SDK closure.
+          mkdir -p "$GITHUB_WORKSPACE/bubblewrap-minimal-stage/usr"
+      - name: Cross-build pinned Bubblewrap and libcap
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$GITHUB_WORKSPACE/rocknix-source/build.ROCKNIX-RK3326.aarch64/toolchain"
+          bash fire4nix/scripts/build-bubblewrap-rocknix-aarch64.sh \
+            --sdk-root "$sdk" \
+            --stage "$GITHUB_WORKSPACE/bubblewrap-minimal-stage" \
+            --output "$GITHUB_WORKSPACE/bubblewrap-rocknix-build"
+      - name: Preserve ARM64 helper and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fire4Nix-ROCKNIX-RK3326-Bubblewrap-0.13.1-AARCH64-PROBE
+          path: |
+            bubblewrap-rocknix-build/rootfs/
+            bubblewrap-rocknix-build/BUILD-REPORT.txt
+            bubblewrap-rocknix-build/BWRAP-VERSION.txt
+            bubblewrap-rocknix-build/SHA256SUMS.txt
+          retention-days: 14
