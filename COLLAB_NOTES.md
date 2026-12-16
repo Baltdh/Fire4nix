@@ -283,3 +283,15 @@ Verificação direta da API de artefatos do GitHub Actions, após as falhas do p
 - A listagem de workflows recentes confirma que a auditoria passou no HEAD atual e que as duas tentativas do probe falharam no mesmo ponto. Não houve build de libcap/Bubblewrap, não foi produzido ELF ARM64 novo e o sandbox do WPE continua OFF.
 
 **Decisão operacional:** não repetir o probe nem iniciar uma reconstrução completa do SDK. Próxima tarefa é recuperar/reconstruir primeiro o toolchain HOST-ONLY e o stage1 a partir de fontes imutavelmente fixadas, com retenção suficiente e manifestos SHA-256; só então retomar o build Bubblewrap. O artefato WPE incompleto de outubro pode servir apenas como evidência histórica/diagnóstica, não como runtime de produção. Manter o sandbox OFF até que Bubblewrap, xdg-dbus-proxy, libseccomp, paths absolutos do runtime e teste real de user namespaces estejam integrados e aprovados.
+
+### Recuperação mínima do toolchain — método upstream confirmado (16/12/2026)
+
+A inspeção da árvore ROCKNIX no mesmo commit fixado pelo Fire4Nix (3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb) encontrou um método upstream mais específico do que reconstruir a imagem completa:
+
+- packages/virtual/toolchain/package.mk define o pacote virtual toolchain; suas dependências de host incluem ferramentas de build e suas dependências target incluem toolchain:host, gcc:host, patchelf:host e pax-utils:host.
+- O workflow upstream .github/workflows/build-aarch64-toolchain.yml usa o comando exato ./scripts/build_mt toolchain alsa-lib llvm:host dentro da imagem Docker oficial ROCKNIX e arquiva build.ROCKNIX-${DEVICE}.aarch64/toolchain, build, install_* e .stamps em aarch64-toolchain (${DEVICE}).
+- Isso permite planejar uma recuperação direcionada do toolchain RK3326, em vez de disparar make docker-RK3326 e compilar a distribuição inteira. O workflow upstream usa ccache quando disponível, tentativas limitadas e produz um artefato explícito de toolchain.
+- Referências imutáveis: https://github.com/ROCKNIX/distribution/blob/3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb/.github/workflows/build-aarch64-toolchain.yml ; https://github.com/ROCKNIX/distribution/blob/3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb/packages/virtual/toolchain/package.mk ; https://github.com/ROCKNIX/distribution/blob/3b9cb1f6bf48ee9ca0cf01edd9af52ca2a6b73fb/scripts/build.
+- O guia geral ROCKNIX estima cerca de 10 horas e 200 GB livres para um primeiro build de dispositivo completo. Isso reforça que o alvo correto é o workflow restrito de toolchain, não um make RK3326 integral. A estimativa geral não deve ser aplicada como duração exata do alvo restrito.
+
+**Próxima implementação recomendada:** criar um workflow Fire4Nix de recuperação apenas do toolchain, copiando o contrato upstream e fixando o mesmo SHA ROCKNIX; publicar o artefato com nome, digest, manifesto e retenção suficiente. Em seguida, recuperar os 15 estágios de dependências por suas receitas/commits fixados e consolidá-los com o assembler já existente. Só após validar ambos os insumos executar o probe Bubblewrap. Esta retomada ainda não disparou nenhum build pesado.
