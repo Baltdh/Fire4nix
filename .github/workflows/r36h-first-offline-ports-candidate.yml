@@ -75,6 +75,16 @@ jobs:
             const branch = context.eventName === 'pull_request'
               ? context.payload.pull_request.head.ref
               : context.ref.replace('refs/heads/', '')
+            // The native build starts from the same push. Wait for it, or this job
+            // would find no artifact, or one from the previous commit.
+            for (let attempt = 0; attempt < 48; attempt++) {
+              const { data: recent } = await github.rest.actions.listWorkflowRuns({
+                owner: context.repo.owner, repo: context.repo.repo,
+                workflow_id: 385051060, branch, per_page: 20
+              })
+              if (recent.workflow_runs.every(run => run.status === 'completed')) break
+              await new Promise(resolve => setTimeout(resolve, 10000))
+            }
             const { data } = await github.rest.actions.listWorkflowRuns({
               owner: context.repo.owner,
               repo: context.repo.repo,

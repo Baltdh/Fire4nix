@@ -34,7 +34,6 @@ typedef struct { GObjectClass parent_class; } FakeViewClass;
 G_DEFINE_TYPE(FakeView, fake_view, G_TYPE_OBJECT)
 static guint changed;
 static guint terminated;
-static guint loadFailedSignal;
 static guint displayDisconnected;
 static guint closed;
 static guint keyboardEventSignal;
@@ -57,10 +56,6 @@ static void fake_view_class_init(FakeViewClass* klass) {
     terminated = g_signal_new("web-process-terminated", fake_view_get_type(),
                              G_SIGNAL_RUN_LAST, 0, nullptr, nullptr, nullptr,
                              G_TYPE_NONE, 1, G_TYPE_INT);
-    loadFailedSignal = g_signal_new("load-failed", fake_view_get_type(),
-                             G_SIGNAL_RUN_LAST, 0, g_signal_accumulator_true_handled,
-                             nullptr, nullptr, G_TYPE_BOOLEAN, 3,
-                             G_TYPE_INT, G_TYPE_STRING, G_TYPE_ERROR);
     changed = g_signal_new("load-changed", fake_view_get_type(),
                            G_SIGNAL_RUN_LAST, 0, nullptr, nullptr, nullptr,
                            G_TYPE_NONE, 1, G_TYPE_INT);
@@ -106,12 +101,6 @@ static gboolean finished(gpointer v) {
         gboolean handled = FALSE;
         g_signal_emit(v, keyboardEventSignal, 0, &shortcut, &handled);
         if (!handled) g_printerr("[MOCK-WPE] shortcut not handled\n");
-    }
-    if (g_getenv("FIRE4NIX_MOCK_LOAD_FAIL")) {
-        GError* error = g_error_new_literal(g_quark_from_static_string("mock"), 1, "host unreachable");
-        gboolean handled = FALSE;
-        g_signal_emit(v, loadFailedSignal, 0, 0, "https://offline.invalid/", error, &handled);
-        g_error_free(error);
     }
     if (g_getenv("FIRE4NIX_MOCK_QUIT")) {
         const FakeKeyEvent quit = {7, 1u, 0x71}; // Ctrl+Q
