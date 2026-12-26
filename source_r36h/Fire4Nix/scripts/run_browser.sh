@@ -67,6 +67,12 @@ export FIRE4NIX_STARTUP_HINT="${FIRE4NIX_STARTUP_HINT:-rocknix-marco3-start}"
 export FIRE4NIX_BETA_READY="${FIRE4NIX_BETA_READY:-1}"
 export FIRE4NIX_THEME_FILE="${FIRE4NIX_THEME_FILE:-$CONFIG_DIR/theme.conf}"
 export FIRE4NIX_ENGINE_FILE="${FIRE4NIX_ENGINE_FILE:-$CONFIG_DIR/engine.conf}"
+# A page given on the command line wins over the configured start page. Consume
+# it here, before the default below makes FIRE4NIX_START_PAGE always non-empty.
+case "${1:-}" in
+    ''|-*) ;;
+    *) export FIRE4NIX_START_PAGE="$1"; shift ;;
+esac
 export FIRE4NIX_START_PAGE="${FIRE4NIX_START_PAGE:-${FIRE4NIX_HOME_URL}}"
 export FIRE4NIX_BROWSER_BINARY="${FIRE4NIX_BROWSER_BINARY:-}"
 export FIRE4NIX_AUDIO_BACKEND="${FIRE4NIX_AUDIO_BACKEND:-auto}"
@@ -337,11 +343,6 @@ if [ -z "${SDL_AUDIODRIVER:-}" ] && { [ -e /dev/snd ] || [ -d /dev/snd ]; }; the
 fi
 
 
-if [ -z "${FIRE4NIX_START_PAGE:-}" ] && [ $# -gt 0 ]; then
-    export FIRE4NIX_START_PAGE="$1"
-    shift
-fi
-
 if [ -z "${FIRE4NIX_HOME_URL:-}" ] && [ -n "${FIRE4NIX_START_PAGE:-}" ]; then
     export FIRE4NIX_HOME_URL="$FIRE4NIX_START_PAGE"
 fi
@@ -353,11 +354,6 @@ if [ "${FIRE4NIX_SET_GOVERNOR:-0}" = "1" ]; then
             echo performance > "$governor" 2>/dev/null || true
         fi
     done
-fi
-
-if [ -z "${FIRE4NIX_START_PAGE:-}" ] && [ $# -gt 0 ]; then
-    export FIRE4NIX_START_PAGE="$1"
-    shift
 fi
 
 # Normalize legacy engine labels into auto-detection.

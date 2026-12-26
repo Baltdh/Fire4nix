@@ -74,6 +74,8 @@ jobs:
         run: python3 -m unittest discover -s native/tests -p 'test_*.py' -v
       - name: Test offline JavaScript without claiming a hardware frame
         run: node native/tests/test_first_r36h_offline_js.cjs
+      - name: Test home page address handling
+        run: node native/tests/test_home_address_js.cjs
       - name: Test launcher and diagnostic behavior with host fixtures
         shell: bash
         run: |

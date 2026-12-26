@@ -6,48 +6,64 @@
 <meta name="color-scheme" content="dark">
 <title>Fire4Nix | Início</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;font-size:17px}
+/* Drawn for the 640x480 R36H panel. No shadows, blur, web fonts or animation:
+   the RK3326 may be painting this page on the CPU. */
+:root{color-scheme:dark;font-family:system-ui,sans-serif;font-size:17px;
+ --bg:#101725;--panel:#1b2538;--line:#34435e;--text:#f3f6fb;--soft:#a9b7cd;--fire:#ff8a1f}
 *{box-sizing:border-box}
-body{background:#101725;color:#f2f5fa;margin:0;max-width:640px;padding:14px 18px}
-header{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}
-h1{font-size:26px;margin:0;letter-spacing:-.7px}
-.status{color:#a5c7ff;font-size:12px}
-p{color:#bcc7dc;font-size:13px;line-height:1.35;margin:8px 0}
-form{display:flex;gap:7px;margin:12px 0}
-input{min-width:0;flex:1;background:#222c3f;color:white;border:1px solid #62748c}
-input,button,.tile{border-radius:8px;font:inherit;padding:10px}
-button{background:#6bb6ff;border:0;color:#0b1928;font-weight:700;cursor:pointer}
-#keyboardToggle{background:#334a69;color:#fff;padding:8px}
-.keyboard{display:none;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:10px 0}
+body{background:#101725;color:var(--text);margin:0 auto;max-width:640px;min-height:100vh;padding:16px 20px 12px;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px}
+.flame{width:28px;height:34px;flex:none}
+h1{font-size:27px;line-height:1;margin:0;letter-spacing:-.5px}
+#clock{margin-left:auto;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+form{display:flex;gap:8px;margin:16px 0 0}
+input,button,.tile,.test{font:inherit;color:var(--text);border-radius:10px;border:2px solid transparent}
+input{min-width:0;flex:1;height:50px;padding:0 14px;background:var(--panel);border-color:var(--line)}
+input::placeholder{color:var(--soft);opacity:1}
+button{height:50px;padding:0 16px;background:#2b3a55;font-weight:600;cursor:pointer}
+#go{background:var(--fire);color:#1d0f00;min-width:62px}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.tile{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;align-items:center;min-height:94px;padding:10px 14px;background:var(--panel);border-color:var(--line);text-decoration:none;font-weight:600;line-height:1.25}
+.tile svg{width:44px;height:44px;grid-row:span 2;fill:none;stroke:var(--fire);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile b{align-self:end;font-weight:600}
+.tile span{align-self:start;color:var(--soft);font-size:14px;font-weight:400}
+.test{align-self:flex-start;margin:12px 0 0;padding:7px 12px;color:#ffc48c;text-decoration:none;font-size:15px;border-color:var(--line)}
+/* The focus frame is the cursor of anyone playing with the D-pad. */
+:focus{outline:none}
+:focus-visible,.tile:focus,button:focus{outline:3px solid #fff;outline-offset:1px;border-color:var(--fire)}
+footer{margin-top:auto;padding-top:10px;color:var(--soft);font-size:14px;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:7px 12px}
+kbd{font:inherit;font-size:13px;font-weight:600;color:var(--text);background:#2b3a55;border-radius:5px;padding:1px 6px}
+.keyboard{display:none;grid-template-columns:repeat(20,minmax(0,1fr));gap:6px;margin:12px 0 0}
 .keyboard.open{display:grid}
-.keyboard button{background:#33445d;color:white;padding:7px 0;min-height:34px;border-radius:6px;font-size:15px}
-.keyboard .wide{grid-column:span 2}
-.keyboard .space{grid-column:span 3}
-.keyboard .action{background:#5379a6}
-#keyboardHelp{display:none;font-size:12px}
+.keyboard button{grid-column:span 2;height:49px;padding:0;background:var(--panel);border-color:var(--line);font-size:20px;font-weight:500}
+.keyboard .indent{grid-column:2/span 2}
+.keyboard .w3{grid-column:span 3}
+.keyboard .w4{grid-column:span 4}
+.keyboard .w5{grid-column:span 5}
+.keyboard .action{background:#2b3a55;font-size:16px;font-weight:600}
+.keyboard .open-key{background:var(--fire);color:#1d0f00}
+#keyboardHelp{display:none;margin:12px 0 0;color:var(--soft);font-size:14px}
 #keyboardHelp.open{display:block}
-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0}
-.tile{display:block;background:#242f45;border:1px solid #344765;color:#f2f5fa;text-decoration:none;text-align:center;min-height:59px}
-.tile span{display:block;color:#9eaec7;font-size:11px}
-:focus-visible{outline:3px solid #7bd5fb;outline-offset:2px}
-footer{font-size:11px;color:#aab8ce;margin-top:8px}
-@media(max-width:400px){body{padding:12px}h1{font-size:23px}.tile{font-size:15px}input{font-size:14px}}
+body.keyboard-open nav,body.keyboard-open .test,body.keyboard-open footer{display:none}
+@media(max-width:480px){footer{grid-template-columns:repeat(2,auto)}.tile{padding:8px;column-gap:8px}.tile svg{width:32px;height:32px}.tile{grid-template-columns:32px minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<header><h1>Fire4Nix</h1><span class="status">ROCKNIX · R36H</span></header>
-<p>Navegação leve. Esta página abre sem internet.</p>
-<form id="form"><input id="address" aria-label="Endereço ou pesquisa" placeholder="Site ou pesquisa" autocomplete="off"><button id="keyboardToggle" type="button" aria-expanded="false" aria-controls="keyboard">Teclado</button><button id="go" type="submit">Ir</button></form>
-<p id="keyboardHelp">Teclado na tela: use setas e Enter para selecionar letras.</p>
+<header><svg class="flame" viewBox="0 0 210 254" aria-hidden="true"><path fill="#ff8a1f" d="M103.7 11.3c4.8 26.6-2.5 48.6-25.5 77-12.8 15.7-16.8 21.8-18.7 28.7-2.5 8.9-2.4 8.6-3.9 6.9-5.2-5.7-7.7-23.8-5.3-38.1 1.1-6.2 0-5.7-7.5 3C-6.2 145.7 4.6 208.1 68.8 239.9c16.1 8 18.3 7.9 12.7-.4C61.8 209.8 64.1 186.2 89.8 156c10.9-12.8 17.1-24.5 18.7-35.3.9-6.3 1.9-6.6 5-1.6 10.4 16.5 9.8 26.1-3.4 54.1-7.1 15.1-5.9 21.5 4.5 23.4 6.6 1.2 20.5-8.2 26.1-17.7 2.8-4.8 4.5-3.7 7.3 4.9 6 18.6 2.3 38.6-10.1 54.8-6.4 8.4-4.4 8.6 9.2 1.1 30.4-16.8 45.8-35.5 54-65.2 5.9-21.4-2.4-55.3-21.1-86.2-9.1-15-11.3-16.7-10.3-7.8 2.3 20.2-.9 32.7-11.3 43.8-3.5 3.8-3.5 3.8-2.2-11 3.5-38.3-9.6-68.7-42.7-99.3-9-8.3-10.9-8.9-9.8-2.7Z"/></svg><h1>Fire4Nix</h1><span id="clock"></span></header>
+<form id="form"><input id="address" aria-label="Endereço ou pesquisa" placeholder="Digite um site ou uma pesquisa" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button id="keyboardToggle" type="button" aria-expanded="false" aria-controls="keyboard">Teclado</button><button id="go" type="submit">Ir</button></form>
 <section id="keyboard" class="keyboard" aria-label="Teclado virtual"></section>
+<p id="keyboardHelp"><kbd>Direcional</kbd> escolhe a tecla · <kbd>A</kbd> digita · <kbd>B</kbd> fecha o teclado</p>
 <nav aria-label="Atalhos">
-<a class="tile" href="https://lite.duckduckgo.com/lite/">Pesquisar<span>DuckDuckGo Lite</span></a>
-<a class="tile" href="https://pt.m.wikipedia.org/">Wikipédia<span>Versão móvel</span></a>
-<a class="tile" href="https://www.google.com/">Google<span>Pesquisa web</span></a>
-<a class="tile" href="https://m.youtube.com/">YouTube<span>Versão móvel</span></a>
+<a class="tile" href="https://lite.duckduckgo.com/lite/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><b>Pesquisar</b><span>DuckDuckGo Lite</span></a>
+<a class="tile" href="https://pt.m.wikipedia.org/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.5 3.5 4.500v13.500c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.500C17 4.5 14 5 12 6.500ZM12 6.500V20"/></svg><b>Wikipédia</b><span>Enciclopédia em português</span></a>
+<a class="tile" href="https://www.google.com/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c5 5.2 5 11.8 0 17-5-5.2-5-11.8 0-17Z"/></svg><b>Google</b><span>Pesquisa na web</span></a>
+<a class="tile" href="https://m.youtube.com/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m10.3 9.2 4.7 2.8-4.7 2.800Z"/></svg><b>YouTube</b><span>Versão móvel</span></a>
 </nav>
-<p><a href="primeiro-teste.html" style="display:inline-block;color:#b9e0ff;border:1px solid #527ab1;border-radius:7px;padding:8px;text-decoration:none">Teste offline: HTML, CSS e JavaScript</a></p>
-<footer>Direcional: selecionar · A/Start: abrir · Analógico: ponteiro · Select+A: início · Select+X: atualizar · Select+B: sair · Teclado virtual: digitar · Ctrl+H: início · Ctrl+R: recarregar · Ctrl+Q: sair</footer>
+<a class="test" href="primeiro-teste.html">Testar a tela sem internet</a>
+<footer aria-label="Controles">
+<span><kbd>A</kbd> abrir</span><span><kbd>Select</kbd> + <kbd>A</kbd> início</span><span><kbd>Select</kbd> + <kbd>L1</kbd> voltar</span>
+<span><kbd>Analógico</kbd> ponteiro</span><span><kbd>Select</kbd> + <kbd>X</kbd> atualizar</span><span><kbd>Select</kbd> + <kbd>B</kbd> sair</span>
+</footer>
 <script>
 (function(){
 "use strict";
@@ -56,63 +72,123 @@ var input=document.getElementById("address");
 var keyboard=document.getElementById("keyboard");
 var keyboardHelp=document.getElementById("keyboardHelp");
 var keyboardToggle=document.getElementById("keyboardToggle");
+var clock=document.getElementById("clock");
 var built=false;
-var keyRows=["qwertyuiop","asdfghjkl","zxcvbnm"];
-function virtualKey(label,value,cls){
+
+function insert(text){
+ // selectionStart survives while a virtual key has the focus, so typing and
+ // erasing happen at the caret instead of always at the end.
+ var start=input.selectionStart,end=input.selectionEnd;
+ if(start===null){start=end=input.value.length;}
+ input.setRangeText(text,start,end,"end");
+}
+function erase(){
+ var start=input.selectionStart,end=input.selectionEnd;
+ if(start===end&&start>0)start-=1;
+ input.setRangeText("",start,end,"end");
+}
+function virtualKey(label,cls,action,name){
  var key=document.createElement("button");
  key.type="button";
  key.textContent=label;
  if(cls)key.className=cls;
- key.addEventListener("click",function(){
-   if(value==="BACK"){input.value=input.value.slice(0,-1);return;}
-   if(value==="CLEAR"){input.value="";return;}
-   if(value==="GO"){form.requestSubmit?form.requestSubmit():document.getElementById("go").click();return;}
-   input.value+=value;
- });
+ if(name)key.setAttribute("aria-label",name);
+ key.addEventListener("click",action);
  keyboard.appendChild(key);
 }
-keyboardToggle.addEventListener("click",function(){
- var open=!keyboard.classList.contains("open");
- if(open&&!built){
-   keyRows.forEach(function(row){
-     row.split("").forEach(function(letter){virtualKey(letter,letter);});
-   });
-   virtualKey("0","0");virtualKey("1","1");virtualKey("2","2");virtualKey("3","3");
-   virtualKey("4","4");virtualKey("5","5");virtualKey("6","6");virtualKey("7","7");
-   virtualKey("8","8");virtualKey("9","9");
-   virtualKey(".",".");virtualKey("/","/");virtualKey(":",":");
-   virtualKey("-","-");virtualKey("Apagar","BACK","wide action");
-   virtualKey("Limpar","CLEAR","wide action");
-   virtualKey("Espaço"," ","space");
-   virtualKey("Abrir","GO","wide action");
-   built=true;
- }
+function typeKeys(characters,firstClass){
+ characters.split("").forEach(function(character,index){
+   virtualKey(character,index===0?firstClass:"",function(){insert(character);});
+ });
+}
+function buildKeyboard(){
+ typeKeys("qwertyuiop");
+ typeKeys("asdfghjkl","indent");
+ typeKeys("zxcvbnm.-/");
+ typeKeys("1234567890");
+ virtualKey("Espaço","w4 action",function(){insert(" ");});
+ virtualKey(":","",function(){insert(":");});
+ virtualKey(".com","w3 action",function(){insert(".com");});
+ virtualKey("Apagar","w4 action",erase);
+ virtualKey("Limpar","w3 action",function(){input.value="";});
+ virtualKey("Abrir","w4 action open-key",function(){document.getElementById("go").click();});
+ built=true;
+}
+function setKeyboard(open){
+ if(open&&!built)buildKeyboard();
  keyboard.classList.toggle("open",open);
  keyboardHelp.classList.toggle("open",open);
+ document.body.classList.toggle("keyboard-open",open);
  keyboardToggle.setAttribute("aria-expanded",String(open));
+ keyboardToggle.textContent=open?"Fechar":"Teclado";
+}
+keyboardToggle.addEventListener("click",function(){
+ setKeyboard(!keyboard.classList.contains("open"));
 });
+
+function target(value){
+ if(/^(https?|file):\/\//i.test(value)||/^about:blank$/i.test(value))return value;
+ // Routers and local servers rarely have HTTPS.
+ if(/^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?([\/?#]\S*)?$/i.test(value))return "http://"+value;
+ if(/^([^\s.\/?#:@]+\.)+[^\s.\/?#:@\d]{2,}(:\d+)?([\/?#]\S*)?$/.test(value))return "https://"+value;
+ return "https://lite.duckduckgo.com/lite/?q="+encodeURIComponent(value);
+}
 form.addEventListener("submit",function(event){
  event.preventDefault();
  var value=input.value.trim();
- if(!value)return;
- if(/^(https?:\/\/|file:\/\/)/i.test(value)){location.href=value;return;}
- if(/^[^\s]+\.[^\s]+$/.test(value)){location.href="https://"+value;return;}
- location.href="https://lite.duckduckgo.com/lite/?q="+encodeURIComponent(value);
+ if(value){location.href=target(value);return;}
+ // Pressing A on the empty field is how a gamepad user asks to type.
+ if(!keyboard.classList.contains("open")){
+   setKeyboard(true);
+   keyboard.querySelector("button").focus();
+ }
 });
+
+// D-pad: move to the nearest control in the pressed direction.
+function visible(element){return element.offsetParent!==null;}
+function neighbour(from,key){
+ var a=from.getBoundingClientRect(),best=null,bestScore=Infinity;
+ var horizontal=key==="ArrowLeft"||key==="ArrowRight";
+ var sign=(key==="ArrowRight"||key==="ArrowDown")?1:-1;
+ [].slice.call(document.querySelectorAll("a[href],button,input")).filter(visible).forEach(function(element){
+   if(element===from)return;
+   var b=element.getBoundingClientRect();
+   var gap=horizontal?(sign>0?b.left-a.right:a.left-b.right):(sign>0?b.top-a.bottom:a.top-b.bottom);
+   if(gap<-4)return;
+   var overlap=horizontal?Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top):Math.min(a.right,b.right)-Math.max(a.left,b.left);
+   if(horizontal&&overlap<=0)return;
+   var drift=horizontal?0:Math.abs((a.left+a.right)-(b.left+b.right))/2;
+   var score=Math.max(gap,0)*10+(overlap>0?0:400)+drift;
+   if(score<bestScore){bestScore=score;best=element;}
+ });
+ return best;
+}
 document.addEventListener("keydown",function(event){
  if(event.altKey||event.ctrlKey||event.metaKey)return;
+ if(event.key==="Escape"){
+   if(keyboard.classList.contains("open")){setKeyboard(false);input.focus();event.preventDefault();}
+   return;
+ }
+ if(!/^Arrow(Up|Down|Left|Right)$/.test(event.key))return;
  var active=document.activeElement;
- if(active===input)return;
- if(event.key!=="ArrowDown"&&event.key!=="ArrowUp"&&event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
- var items=[].slice.call(document.querySelectorAll("#address,#keyboardToggle,#go,nav .tile"));
- if(keyboard.classList.contains("open"))
-   items=items.concat([].slice.call(keyboard.querySelectorAll("button")));
- var index=items.indexOf(active);
- if(index<0)index=0;
- var step=(event.key==="ArrowLeft"||event.key==="ArrowUp")?-1:1;
- items[(index+step+items.length)%items.length].focus();
+ if(active===input){
+   // Left and right edit the text; leave the field only from its end.
+   if(event.key==="ArrowLeft")return;
+   if(event.key==="ArrowRight"&&input.selectionEnd<input.value.length)return;
+ }
  event.preventDefault();
+ if(!active||active===document.body){input.focus();return;}
+ var next=neighbour(active,event.key);
+ if(next)next.focus();
 });
+
+function tick(){
+ var now=new Date();
+ clock.textContent=("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2);
+}
+tick();
+setInterval(tick,15000);
+input.focus();
 })();
 </script>
 </body>

@@ -73,8 +73,9 @@ fire4nix_prepend_path_unique() {
     current_value="${!var_name:-}"
     case ":$current_value:" in
         *":$new_path:"*) return 0 ;;
-        ":") current_value="$new_path" ;;
-        "") current_value="$new_path" ;;
+        # An empty value expands to "::". Appending to it would leave a trailing
+        # colon, which the ELF loader reads as "search the current directory".
+        "::") current_value="$new_path" ;;
         *) current_value="$new_path:$current_value" ;;
     esac
 

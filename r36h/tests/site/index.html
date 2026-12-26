@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><title>Teste</title>
+<style>body{font:20px sans-serif;margin:0;padding:60px 20px 0;background:#fff;color:#111}
+#corner{position:fixed;left:0;top:0;width:70px;height:44px;background:#cde}p,a,select,button{display:block;margin:0 0 12px;font-size:20px}</style>
+<div id="corner">canto</div>
+<a href="#x" id="link">Um link</a>
+<p><input id="text"></p>
+<p><input id="check" type="checkbox"></p>
+<select id="list"><option>um<option>dois<option>três</select>
+<button id="button">Enviar</button>
+<script>
+function report(what){fetch("event?"+what,{cache:"no-store"}).catch(function(){});}
+link.onclick=function(){report("link")};
+text.onchange=function(){report("text="+text.value)};
+check.onchange=function(){report("check="+check.checked)};
+list.onchange=function(){report("list="+list.value)};
+button.onclick=function(){report("button")};
+corner.onclick=function(){report("corner")};
+</script></html>
