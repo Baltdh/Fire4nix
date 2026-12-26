@@ -1,0 +1,33 @@
+FIRE4NIX PARA R36H (ROCKNIX)
+
+INSTALAR
+1. Desligue o console e coloque o cartao dos jogos no computador.
+2. Extraia o ZIP na raiz do cartao. Ficam assim:
+     roms/ports/Fire4Nix.sh
+     roms/ports/fire4nix/
+   Se no seu cartao a pasta "ports" ja aparece na raiz, copie o conteudo
+   de roms/ports para dentro dela.
+3. Volte o cartao ao console, atualize a lista de jogos e abra
+   Ports > Fire4Nix.
+
+INTERNET
+O R36H nao tem Wi-Fi embutido. Ligue um adaptador Wi-Fi USB na porta OTG
+e conecte-se pelo menu de rede do ROCKNIX antes de abrir o navegador.
+Confira tambem a data do console: com a data errada, sites seguros nao abrem.
+
+BOTOES
+Direcional ........ anda pelos links       Analogico ........ move o ponteiro
+A ................. abre / digita          B ................ volta / fecha
+X ................. atualiza               Y ................ teclado na pagina
+L1 / R1 ........... rola a pagina          L2 / R2 .......... zoom
+Start ............. digitar um endereco    Select ........... tela inicial
+Select + Start .... sai do navegador       Analogico direito  rola a pagina
+
+LIMITES
+Nao toca video nem som. Sites muito pesados podem fechar por falta de memoria.
+
+SE NAO ABRIR
+Envie o arquivo roms/ports/fire4nix/ultimo-log.txt
+
+REMOVER
+Apague Fire4Nix.sh e a pasta fire4nix. Dados: /storage/.local/share/fire4nix

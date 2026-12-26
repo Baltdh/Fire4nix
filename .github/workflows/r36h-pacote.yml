@@ -1,0 +1,42 @@
+name: R36H - pacote completo
+
+on:
+  push:
+    paths: ['r36h/**', '.github/workflows/r36h-pacote.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pacote:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends debootstrap squashfs-tools zip libwebkit2gtk-4.1-dev \
+            sway grim >/dev/null
+      - name: Build the package
+        run: sudo r36h/build.sh out "0.${{ github.run_number }}"
+      - name: Open it with a virtual R36H gamepad
+        run: |
+          # Ubuntu blocks user namespaces that ROCKNIX allows.
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo modprobe uinput
+          sudo r36h/tests/run.sh out/Fire4Nix-R36H.zip evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fire4Nix-R36H
+          path: out/
+          compression-level: 0
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence
+          path: evidence/
