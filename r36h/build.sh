@@ -12,7 +12,7 @@ mirror="${MIRROR:-http://ports.ubuntu.com/ubuntu-ports}"
 
 # 1. A small Ubuntu with WebKitGTK and nothing it would only recommend.
 packages=(libwebkit2gtk-4.1-0 glib-networking ca-certificates fonts-dejavu-core fonts-noto-core
-          bubblewrap xdg-dbus-proxy shared-mime-info tzdata)
+          bubblewrap xdg-dbus-proxy libegl-mesa0 libgl1-mesa-dri shared-mime-info tzdata)
 debootstrap --variant=minbase --components=main,universe --include=ca-certificates noble "$root" "$mirror" >"$work/debootstrap.log" ||
   { tail -30 "$work/debootstrap.log"; exit 1; }
 for suite in noble noble-updates noble-security; do
@@ -34,6 +34,8 @@ install -Dm644 "$here/www/inicio.html" "$root/usr/share/fire4nix/inicio.html"
 in_root dpkg-query -W >"$out/pacotes.txt"
 
 # 3. The user, the mount points, and out goes everything that is never opened.
+# Mesa stays: WebKit aborts without an EGL display, even when the CPU paints.
+# Its software driver provides one without touching the console's Mali.
 echo 'fire4nix:x:1000:1000::/home/fire4nix:/bin/false' >>"$root/etc/passwd"
 echo 'fire4nix:x:1000:' >>"$root/etc/group"
 echo 'hosts: files dns' >"$root/etc/nsswitch.conf"
@@ -45,7 +47,7 @@ cp "$root/usr/share/zoneinfo/America/Sao_Paulo" "$root/etc/localtime"
 lib="$root/usr/lib/aarch64-linux-gnu"
 rm -rf "$root"/var/{cache,lib/apt,lib/dpkg,log} "$root"/usr/share/{doc,man,info,lintian,perl,perl5,bash-completion,zoneinfo,icons} \
   "$root"/usr/lib/apt "$root"/usr/bin/perl* "$lib"/perl* "$lib"/libperl* \
-  "$lib"/dri "$lib"/libLLVM* "$lib"/libgallium* "$lib"/libvulkan* "$lib"/gstreamer-1.0 "$lib"/libicutest* "$lib"/libicutu*
+  "$lib"/libvulkan* "$lib"/gstreamer-1.0 "$lib"/libicutest* "$lib"/libicutu*
 mkdir -p "$root/var/cache" "$root/usr/share/icons"
 find "$root/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'pt*' -exec rm -rf {} +
 # Noto brings hundreds of scripts; keep the ones a web page is likely to use.

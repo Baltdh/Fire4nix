@@ -169,6 +169,8 @@ static void run_browser(int wayland, const char *pads, const char *address) {
     setenv("GIO_USE_VFS", "local", 1);
     setenv("NO_AT_BRIDGE", "1", 1);
     setenv("WEBKIT_DISABLE_COMPOSITING_MODE", "1", 1);
+    setenv("LIBGL_ALWAYS_SOFTWARE", "1", 1);
+    setenv("GALLIUM_DRIVER", "softpipe", 1);
     setenv("WAYLAND_SOCKET", socket_number, 1);
     setenv("FIRE4NIX_INPUT_FDS", pads, 1);
     if (messages) setenv("G_MESSAGES_DEBUG", messages, 1);

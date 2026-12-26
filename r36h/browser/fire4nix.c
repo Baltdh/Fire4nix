@@ -64,6 +64,7 @@ static struct {
     char *toast;
     guint toast_timer;
     double progress;
+    gboolean page_loaded;
     int exit_code;
 } app;
 
@@ -645,10 +646,9 @@ static void open_pads(void) {
 
 static void on_load(WebKitWebView *view, WebKitLoadEvent event, gpointer data) {
     (void)data;
-    static gboolean first = TRUE;
     if (event == WEBKIT_LOAD_STARTED) close_menu();
-    if (event == WEBKIT_LOAD_FINISHED && first) {
-        first = FALSE;
+    if (event == WEBKIT_LOAD_FINISHED && !app.page_loaded) {
+        app.page_loaded = TRUE;
         g_message("first_page_loaded=yes");
     }
     (void)view;
@@ -701,6 +701,11 @@ static gboolean on_tls_failed(WebKitWebView *view, char *uri, GTlsCertificate *c
 static void on_crash(WebKitWebView *view, WebKitWebProcessTerminationReason reason, gpointer data) {
     (void)data;
     g_message("web_process_ended reason=%d", reason);
+    if (!app.page_loaded) { /* The engine itself does not start: an error page would fail as well. */
+        app.exit_code = 3;
+        gtk_main_quit();
+        return;
+    }
     const char *uri = webkit_web_view_get_uri(view);
     error_page(uri ? uri : HOME_URI, "A página fechou",
                reason == WEBKIT_WEB_PROCESS_EXCEEDED_MEMORY_LIMIT
