@@ -5,43 +5,46 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fire4Nix | Primeiro teste offline</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;font-size:16px}
 *{box-sizing:border-box}
-body{margin:0;padding:15px;background:#101827;color:#f1f6ff;min-width:0;max-width:640px}
-h1{margin:0;font-size:24px;line-height:1.2}
-small{font-size:11px;color:#bbcce5}
-p{font-size:13px;line-height:1.35;color:#cad6eb}
-.panel{background:#22334d;border:2px solid #668cc2;border-radius:10px;padding:10px 12px;margin-top:10px}
+body{margin:0 auto;padding:16px 20px 12px;background:#101827;color:#f3f6fb;min-width:0;max-width:640px}
+header{display:flex;align-items:center;gap:10px}
+.flame{width:28px;height:34px;flex:none}
+h1{margin:0;font-size:24px;line-height:1.1}
+small{margin-left:auto;font-size:14px;color:#a9b7cd}
+p{font-size:15px;line-height:1.35;color:#cad6eb;margin:12px 0 0}
+.panel{background:#1b2538;border:2px solid #34435e;border-radius:10px;padding:12px 14px;margin-top:12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.label{font-size:14px;font-weight:700}
-.state{display:inline-block;min-width:135px;text-align:center;border:1px solid #9db2cf;border-radius:6px;padding:7px 9px;font-size:14px;font-weight:700;color:#f9d889}
+.label{font-size:17px;font-weight:600}
+.state{display:inline-block;min-width:135px;text-align:center;border:2px solid #f9d889;border-radius:8px;padding:5px 9px;font-weight:700;color:#f9d889}
 .pass{color:#aaf3bb;border-color:#78d691}
 .fail{color:#ffaaa6;border-color:#ed8686}
-.demo{display:flex;gap:8px;align-items:center;margin-top:12px}
-.swatch{width:64px;height:42px;border-radius:6px;background:#3773b8;border:2px solid #b6d2ff}
+.demo{display:flex;gap:10px;align-items:center;margin-top:10px}
+.swatch{width:72px;height:40px;border-radius:8px;background:#3773b8}
 .swatch:nth-child(2){background:#da774e}
 .swatch:nth-child(3){background:#68a670}
-button,a{display:inline-block;background:#82c1ff;color:#112038;border:0;border-radius:6px;padding:10px 12px;font-size:14px;font-weight:700;text-decoration:none}
-button:focus-visible,a:focus-visible{outline:3px solid #ffe3a7}
-#details{font-size:12px;word-break:break-word}
-footer{font-size:11px;margin-top:11px;color:#b9c8df}
+button,a{display:inline-block;background:#ff8a1f;color:#1d0f00;border:2px solid #ff8a1f;border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+a{background:#2b3a55;border-color:#2b3a55;color:#f3f6fb}
+button:focus,a:focus{outline:3px solid #fff;outline-offset:1px}
+#details{margin:8px 0 10px;word-break:break-word}
+footer{font-size:14px;line-height:1.35;margin-top:12px;color:#a9b7cd}
 @media(max-width:450px){body{padding:10px}h1{font-size:21px}.state{min-width:110px}.swatch{width:48px}}
 </style>
 </head>
 <body>
-<header><h1>Fire4Nix · R36H</h1><small>PRIMEIRO TESTE · 640 × 480 · OFFLINE</small></header>
-<p>Se este texto e os três blocos coloridos aparecerem, HTML e CSS foram renderizados. O resultado de JavaScript é independente.</p>
+<header><svg class="flame" viewBox="0 0 210 254" aria-hidden="true"><path fill="#ff8a1f" d="M103.7 11.3c4.8 26.6-2.5 48.6-25.5 77-12.8 15.7-16.8 21.8-18.7 28.7-2.5 8.9-2.4 8.6-3.9 6.9-5.2-5.7-7.7-23.8-5.3-38.1 1.1-6.2 0-5.7-7.5 3C-6.2 145.7 4.6 208.1 68.8 239.9c16.1 8 18.3 7.9 12.7-.4C61.8 209.8 64.1 186.2 89.8 156c10.9-12.8 17.1-24.5 18.7-35.3.9-6.3 1.9-6.6 5-1.6 10.4 16.5 9.8 26.1-3.4 54.1-7.1 15.1-5.9 21.5 4.5 23.4 6.6 1.2 20.5-8.2 26.1-17.7 2.8-4.8 4.5-3.7 7.3 4.9 6 18.6 2.3 38.6-10.1 54.8-6.4 8.4-4.4 8.6 9.2 1.1 30.4-16.8 45.8-35.5 54-65.2 5.9-21.4-2.4-55.3-21.1-86.2-9.1-15-11.3-16.7-10.3-7.8 2.3 20.2-.9 32.7-11.3 43.8-3.5 3.8-3.5 3.8-2.2-11 3.5-38.3-9.6-68.7-42.7-99.3-9-8.3-10.9-8.9-9.8-2.7Z"/></svg><h1>Teste da tela</h1><small>640 × 480 · sem internet</small></header>
+<p>Se você vê este texto e os três blocos coloridos, a tela está funcionando.</p>
 <section class="panel" aria-label="Diagnóstico de renderização">
 <div class="row"><span class="label">HTML + CSS</span><span id="css-state" class="state pass">VISÍVEL?</span></div>
-<div class="demo" aria-hidden="true"><span class="swatch"></span><span class="swatch"></span><span class="swatch"></span><span>3 cores</span></div>
+<div class="demo" aria-hidden="true"><span class="swatch"></span><span class="swatch"></span><span class="swatch"></span><span>3 cores: azul, laranja e verde</span></div>
 </section>
 <section class="panel" aria-label="Diagnóstico de JavaScript">
 <div class="row"><span class="label">JavaScript / DOM</span><span id="js-state" class="state">PENDENTE</span></div>
 <p id="details">Aguardando execução do script local.</p>
-<div class="row"><button id="test-button" type="button">Testar botão</button><span id="click-count">Cliques: 0</span></div>
+<div class="row"><button id="test-button" type="button" autofocus>Testar botão</button><span id="click-count">Cliques: 0</span><a id="home-link" href="inicio.html">Voltar ao início</a></div>
 </section>
 <footer>
-Sem fontes remotas, rede, imagens externas ou vídeos. O status VISÍVEL? é confirmação manual; um código de saída 0 não comprova imagem no R36H.
+Aperte A no botão: o número de cliques deve aumentar. "VISÍVEL?" é uma confirmação sua; o programa não consegue ver a tela do R36H.
 </footer>
 <script>
 (function(){
@@ -62,6 +65,12 @@ try{
     clicks+=1;
     count.textContent="Cliques: "+clicks;
     details.textContent="Evento de clique processado: "+clicks;
+  });
+  // D-pad: this page has two controls, so any arrow moves to the other one.
+  if(document.addEventListener)document.addEventListener("keydown",function(event){
+    if(event.altKey||event.ctrlKey||event.metaKey||!/^Arrow/.test(event.key))return;
+    (document.activeElement===button?document.getElementById("home-link"):button).focus();
+    event.preventDefault();
   });
 }catch(error){
   status.textContent="JS FALHOU";

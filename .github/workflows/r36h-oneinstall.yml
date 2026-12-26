@@ -367,6 +367,14 @@ jobs:
           test "$old_status" -eq 78
           FIRE4NIX_MOCK_QUIT=1 LD_LIBRARY_PATH=/tmp/modern-wpe timeout 4s out/Fire4Nix/bin/fire4nix-native-aarch64 about:blank > /tmp/fire4nix-v091-quit.log 2>&1
           grep -q 'shortcut Ctrl+Q: close browser' /tmp/fire4nix-v091-quit.log
+          # One unreachable site while browsing must not become the exit status.
+          FIRE4NIX_MOCK_LOAD_FAIL=1 FIRE4NIX_MOCK_QUIT=1 LD_LIBRARY_PATH=/tmp/modern-wpe timeout 4s out/Fire4Nix/bin/fire4nix-native-aarch64 about:blank > /tmp/fire4nix-load-fail.log 2>&1
+          grep -q 'load-failed url=https://offline.invalid/' /tmp/fire4nix-load-fail.log
+          set +e
+          FIRE4NIX_MOCK_LOAD_FAIL=1 LD_LIBRARY_PATH=/tmp/modern-wpe timeout 4s out/Fire4Nix/bin/fire4nix-native-aarch64 --smoke about:blank > /dev/null 2>&1
+          load_fail_status=$?
+          set -e
+          test "$load_fail_status" -eq 3
           set +e
           FIRE4NIX_MOCK_TERMINATE=1 LD_LIBRARY_PATH=/tmp/modern-wpe             out/Fire4Nix/bin/fire4nix-native-aarch64 --smoke about:blank > /tmp/fire4nix-v092-crash.log 2>&1
           crash_status=$?

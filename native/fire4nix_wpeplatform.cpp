@@ -105,11 +105,16 @@ static void loadChanged(GObject*, int event, gpointer data) {
 }
 static gboolean loadFailed(GObject*, int, const char* url, GError* error, gpointer data) {
     App* app = static_cast<App*>(data);
-    app->failed = true;
     g_printerr("[FIRE4NIX-NATIVE] load-failed url=%s error=%s\n",
                url ? url : "(unknown)", error ? error->message : "unknown");
-    if (!app->exitCode) app->exitCode = 3;
-    if (app->smoke) g_idle_add(smokeQuit, app);
+    // Only a smoke test is decided by one page. While browsing, an offline site
+    // or a cancelled load is routine and must not turn a later normal exit into
+    // "page load failed" for Ports and the rescue launcher.
+    if (app->smoke) {
+        app->failed = true;
+        if (!app->exitCode) app->exitCode = 3;
+        g_idle_add(smokeQuit, app);
+    }
     return FALSE;  // normal WebKit error handling; do not silently ignore TLS failures
 }
 static void childTerminated(GObject*, int reason, gpointer data) {

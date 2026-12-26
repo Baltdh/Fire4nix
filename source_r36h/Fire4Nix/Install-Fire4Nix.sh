@@ -173,6 +173,19 @@ resolve_config_root() {
     printf '%s\n' "$SCRIPT_DIR/.fire4nix"
 }
 
+resolve_runtime_dir() {
+    if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ] && [ -w "$XDG_RUNTIME_DIR" ]; then
+        printf '%s\n' "$XDG_RUNTIME_DIR"
+        return 0
+    fi
+    user_runtime="/run/user/$(id -u 2>/dev/null || echo 0)"
+    if [ -d "$user_runtime" ] && [ -w "$user_runtime" ]; then
+        printf '%s\n' "$user_runtime"
+        return 0
+    fi
+    printf '%s\n' "$SCRIPT_DIR/.fire4nix/runtime"
+}
+
 DEFAULT_CONFIG_DIR="$(resolve_config_root)"
 if ! mkdir -p "$DEFAULT_CONFIG_DIR/cache" "$DEFAULT_CONFIG_DIR/logs" 2>/dev/null; then
     DEFAULT_CONFIG_DIR="$SCRIPT_DIR/.fire4nix"
@@ -343,7 +356,7 @@ for arg in "$@"; do
 done
 
 mkdir -p "$CONFIG_ROOT/cache" "$CONFIG_ROOT/logs" 2>/dev/null || true
-ensure_exec "$INSTALL_DIR/scripts/run_browser.sh" "$INSTALL_DIR/scripts/browser_manager.sh" "$INSTALL_DIR/scripts/engine_manager.sh" "$INSTALL_DIR/scripts/theme_manager.sh" "$INSTALL_DIR/scripts/install-es-system.py" "$INSTALL_DIR/scripts/firefox-framebuffer-wrapper.py" "$INSTALL_DIR/scripts/wpe_platform_launch.sh" "$INSTALL_DIR/fire4nix" "$INSTALL_DIR/bin/browser.arm64"
+ensure_exec "$INSTALL_DIR/scripts/run_browser.sh" "$INSTALL_DIR/scripts/browser_manager.sh" "$INSTALL_DIR/scripts/engine_manager.sh" "$INSTALL_DIR/scripts/theme_manager.sh" "$INSTALL_DIR/install-es-system.py" "$INSTALL_DIR/scripts/firefox-framebuffer-wrapper.py" "$INSTALL_DIR/scripts/wpe_platform_launch.sh" "$INSTALL_DIR/fire4nix" "$INSTALL_DIR/bin/browser.arm64"
 
 if [ "$mode" = "uninstall" ]; then
     log "Removing $APP_NAME beta files from the system..."
